@@ -7,7 +7,7 @@
 #' of adaptive cognitive control. Psychophysiology, 57, e13524.
 #' Optionally applies a filtering expression prior to computing z-scores.
 #'
-#' @param df A data frame containing facial EMG data.
+#' @param df A data frame containing facial EMG data. Required columns: Subject,channel,epoch_1based,bin_index_1based, any dv column(s) (e.g., "rms_value")
 #' @param ivs Character vector of grouping column name(s) used as independent variables
 #' (conditions) for grouping (e.g., c("RespError","Condition")). Can be a single column
 #' name (character).
@@ -18,16 +18,6 @@
 #' @param filter Optional string with a dplyr filter expression evaluated on df
 #' before computing outliers (e.g., "bin_index_1based `%in%` c(3,4,5)").
 #' @param show_progress Logical; if TRUE, shows a progress bar (default TRUE).
-#'
-#' @details
-#' Required columns in df:
-#' \itemize{
-#' \item Subject
-#' \item channel
-#' \item epoch_1based
-#' \item bin_index_1based
-#' \item value_col (e.g., rms_value)
-#' }
 #'
 #' @return df with added columns: RMSz1, RMSz2, RMSz3, RMSz4, is_outlier.
 #'

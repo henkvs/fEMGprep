@@ -4,13 +4,14 @@
 #' isolated outlier bins, performs baseline correction, and standardizes values using
 #' pooled or epoch-based methods.
 #'
-#' @param df A data frame containing facial EMG data.
+#' @param df A data frame containing facial EMG data. Required columns: Subject,channel,epoch_1based,bin_index_1based, any dv column(s) (e.g., "rms_value")
 #' @param ivs Character vector of column names representing independent variables
 #' (conditions) used for grouping (e.g., c("RespError","Condition")). Can be a single
 #' column name (character).
 #' @param dv Character scalar. Name of the dependent variable column to process.
 #' Common options include "rms_value" or "mav_value".
 #' @param binrange_outlierdetection Integer vector of bins used for outlier detection.
+#' @param z_thresholds Numeric vector of length 4 with thresholds for RMSz1..RMSz4.
 #' @param interpolation_method Whether to interpolate isolated outlier bins.
 #' @param binrange_excludeoutlier Integer vector of bins used to define whether an epoch
 #' is considered contaminated by outliers.
@@ -22,16 +23,6 @@
 #' @param diagnostic_mode Logical; reserved for future use.
 #' @param show_progress Logical; if TRUE, shows a progress bar in the outlier step (default TRUE).
 #'
-#' @details
-#' Required columns in df:
-#' \itemize{
-#' \item Subject
-#' \item channel
-#' \item epoch_1based
-#' \item bin_index_1based
-#' \item dv column (e.g., rms_value)
-#' }
-#'
 #' @return A data frame at the bin level containing processed values and flags
 #' (including baseline corrected and standardized values depending on settings).
 #'
@@ -42,6 +33,7 @@
 process_emg_data <- function(df, ivs,
                              dv = c("rms_value", "mav_value"),
                              binrange_outlierdetection = c(3:20),
+                             z_thresholds = c(3.5, 3.5, 3.5, 3.5),
                              interpolation_method = c("isolated bins", "none"),
                              binrange_excludeoutlier = binrange_outlierdetection,
                              baseline_method = c("subtraction", "division", "none"),
@@ -76,6 +68,7 @@ process_emg_data <- function(df, ivs,
     df_filtered,
     ivs = ivs,
     value_col = dv,
+    z_thresholds = z_thresholds,
     filter = filter_outliers,
     diagnostic_mode = diagnostic_mode,
     show_progress = show_progress

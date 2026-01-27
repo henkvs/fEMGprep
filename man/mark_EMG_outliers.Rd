@@ -15,7 +15,7 @@ mark_EMG_outliers(
 )
 }
 \arguments{
-\item{df}{A data frame containing facial EMG data.}
+\item{df}{A data frame containing facial EMG data. Required columns: Subject,channel,epoch_1based,bin_index_1based, any dv column(s) (e.g., "rms_value")}
 
 \item{ivs}{Character vector of grouping column name(s) used as independent variables
 (conditions) for grouping (e.g., c("RespError","Condition")). Can be a single column
@@ -43,16 +43,6 @@ Refer to Berger, A., Mitschke, V., Dignath, D., Eder, A., & van Steenbergen, H. 
 The face of control: Corrugator supercilii tracks aversive conflict signals in the service
 of adaptive cognitive control. Psychophysiology, 57, e13524.
 Optionally applies a filtering expression prior to computing z-scores.
-}
-\details{
-Required columns in df:
-\itemize{
-\item Subject
-\item channel
-\item epoch_1based
-\item bin_index_1based
-\item value_col (e.g., rms_value)
-}
 }
 \examples{
 # df2 <- mark_EMG_outliers(df, ivs = "RespError", value_col = "rms_value")

@@ -9,6 +9,7 @@ process_emg_data(
   ivs,
   dv = c("rms_value", "mav_value"),
   binrange_outlierdetection = c(3:20),
+  z_thresholds = c(3.5, 3.5, 3.5, 3.5),
   interpolation_method = c("isolated bins", "none"),
   binrange_excludeoutlier = binrange_outlierdetection,
   baseline_method = c("subtraction", "division", "none"),
@@ -21,7 +22,7 @@ process_emg_data(
 )
 }
 \arguments{
-\item{df}{A data frame containing facial EMG data.}
+\item{df}{A data frame containing facial EMG data. Required columns: Subject,channel,epoch_1based,bin_index_1based, any dv column(s) (e.g., "rms_value")}
 
 \item{ivs}{Character vector of column names representing independent variables
 (conditions) used for grouping (e.g., c("RespError","Condition")). Can be a single
@@ -31,6 +32,8 @@ column name (character).}
 Common options include "rms_value" or "mav_value".}
 
 \item{binrange_outlierdetection}{Integer vector of bins used for outlier detection.}
+
+\item{z_thresholds}{Numeric vector of length 4 with thresholds for RMSz1..RMSz4.}
 
 \item{interpolation_method}{Whether to interpolate isolated outlier bins.}
 
@@ -58,16 +61,6 @@ A data frame at the bin level containing processed values and flags
 Pipeline that flags outliers (via [_outliers()]), optionally interpolates
 isolated outlier bins, performs baseline correction, and standardizes values using
 pooled or epoch-based methods.
-}
-\details{
-Required columns in df:
-\itemize{
-\item Subject
-\item channel
-\item epoch_1based
-\item bin_index_1based
-\item dv column (e.g., rms_value)
-}
 }
 \examples{
 # out <- process_emg_data(df, ivs = c("RespError"), dv = "rms_value")
