@@ -352,8 +352,9 @@ process_emg_data <- function(df, ivs,
 
 #   Return bin-level output (consistent with your original functio --------
 
+  if (!is.null(pb)) pb$tick() # 6
 
   df_filtered_bin_all
 
-  if (!is.null(pb)) pb$tick() # 6
+
 }
