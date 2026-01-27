@@ -72,7 +72,7 @@ process_emg_data <- function(df, ivs,
 #   Mark outliers ---------------------------------------------------------
 
 
-  df_filtered <- outliers(
+  df_filtered <- mark_EMG_outliers(
     df_filtered,
     ivs = ivs,
     value_col = dv,
