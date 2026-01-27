@@ -1,10 +1,3 @@
-#' @importFrom dplyr filter mutate group_by ungroup arrange across summarize left_join select if_else
-#' @importFrom purrr pmap_lgl
-#' @importFrom rlang sym parse_expr
-#' @importFrom glue glue
-#' @importFrom stringr str_detect
-#' @importFrom progress progress_bar
-#' @importFrom stats sd mean scale
 #' Detect outliers, baseline-correct, and standardize facial EMG data
 #'
 #' Pipeline that flags outliers (via [mark_EMG_outliers()]), optionally interpolates
@@ -13,29 +6,30 @@
 #'
 #' @param df A data frame containing facial EMG data.
 #' @param ivs Character vector of column names representing independent variables
-#'   (conditions) used for grouping (e.g., c("RespError","Condition")).
-#'   Can be a single column name (character). If you want multiple IVs, pass a character
-#'   vector (e.g., c("RespError","Condition")).
+#' (conditions) used for grouping (e.g., c("RespError","Condition")). Can be a single
+#' column name (character).
 #' @param dv Character scalar. Name of the dependent variable column to process.
-#'   Common options include "rms_value" or "mav_value".
+#' Common options include "rms_value" or "mav_value".
 #' @param binrange_outlierdetection Integer vector of bins used for outlier detection.
 #' @param interpolation_method Whether to interpolate isolated outlier bins.
 #' @param binrange_excludeoutlier Integer vector of bins used to define whether an epoch
-#'   is considered contaminated by outliers.
+#' is considered contaminated by outliers.
 #' @param baseline_method Baseline correction method: "subtraction", "division", or "none".
 #' @param binrange_baseline Integer vector of baseline bins.
 #' @param std_method Standardization method:
-#'   "none", "scale by pooled", "zscore by pooled", "scale by epoch", "zscore by epoch".
+#' "none", "scale by pooled", "zscore by pooled", "scale by epoch", "zscore by epoch".
 #' @param binrange_std Integer vector of bins included in standardization.
+#' @param diagnostic_mode Logical; reserved for future use.
+#' @param show_progress Logical; if TRUE, shows a progress bar in the outlier step (default TRUE).
 #'
 #' @details
-#' Required columns in `df`:
+#' Required columns in df:
 #' \itemize{
-#'   \item Subject
-#'   \item channel
-#'   \item epoch_1based
-#'   \item bin_index_1based
-#'   \item `dv` column (e.g., rms_value)
+#' \item Subject
+#' \item channel
+#' \item epoch_1based
+#' \item bin_index_1based
+#' \item dv column (e.g., rms_value)
 #' }
 #'
 #' @return A data frame at the bin level containing processed values and flags
@@ -45,31 +39,18 @@
 #' # out <- process_emg_data(df, ivs = c("RespError"), dv = "rms_value")
 #'
 #' @export
-
-# Function to detect EMG outliers, perform baseline correction, and standardize values
-# returns a new dataframe with ...
-# Version history:
-# version 1.2 Henk van Steenbergen 25 Jun 2025
-# 24 Jun 2025 completely rewritten by Jin Yan
-# original outline Jun 2025 by Henk van Steenbergen
-# Make sure df includes the following variables:
-# Subject: subject's ID
-# channel: fEMG channel
-# epoch_1based: Index of epoch / trial
-# bin_index_1based: Index of bin in each epoch / trial
-
-process_EMG_data <- function(df, ivs,
-                             dv = c("rms_value","mav_value"), # Dependent variable to process
-                             binrange_outlierdetection = c(3:20), # The bins  that should be included for outlier detection
-                             interpolation_method = c("isolated bins","none"), # Whether to interpolate isolated outlier bins
+process_emg_data <- function(df, ivs,
+                             dv = c("rms_value", "mav_value"),
+                             binrange_outlierdetection = c(3:20),
+                             interpolation_method = c("isolated bins", "none"),
                              binrange_excludeoutlier = binrange_outlierdetection,
-                             baseline_method = c("subtraction","division","none"), # baseline correction method(s)
-                             binrange_baseline = c(3), # Baseline bins
-                             std_method = c("scale by pooled","none","zsore by pooled","scale by epoch","zscore by epoch"), # Standardization method
-                             binrange_std = c(4:13), # Bins to include in standardization)
+                             baseline_method = c("subtraction", "division", "none"),
+                             binrange_baseline = c(3),
+                             std_method = c("scale by pooled", "none", "zscore by pooled",
+                                            "scale by epoch", "zscore by epoch"),
+                             binrange_std = c(4:13),
                              diagnostic_mode = FALSE,
-                             show_progress = TRUE)
-{
+                             show_progress = TRUE) {
 
   dv <- match.arg(dv)
   interpolation_method <- match.arg(interpolation_method)
@@ -79,181 +60,281 @@ process_EMG_data <- function(df, ivs,
   df_filtered <- df
 
 
-  # Filter expression for outlier detection
-  #filter_outliers <- glue::glue("bin_index_1based %in% {binrange_outlierdetection} ") |> as.character()
-  filter_outliers <- glue::glue("bin_index_1based %in% c({paste(binrange_outlierdetection, collapse = ',')})") |>
+#   Filter expression for outlier detection -------------------------------
+
+
+  filter_outliers <- glue::glue(
+    "bin_index_1based %in% c({paste(binrange_outlierdetection, collapse = ',')})"
+  ) |>
     as.character()
 
-  #Bin index in the plot
-  #df_filtered$bin_plot = df_filtered$bin_index_1based- min(binrange_baseline)
 
-  #initialize result lists
-  df_filtered_bin_all <- list()
-  df_avg_bin_all <- list()
-  df_filtered_sum_all <- list()
+#   Mark outliers ---------------------------------------------------------
 
-  # Here is the smart stuff: marks outliers
-  df_filtered <- mark_EMG_outliers(df_filtered,ivs = ivs,value_col = dv,filter = filter_outliers,diagnostic_mode = diagnostic_mode, show_progress = show_progress)
 
-  # show one Subject data, first 100 epochs
-  # ggplot(
-  #   data = filter(df, Subject == "428", epoch_1based %in% c(1:100)),
-  #   aes(x = bin_index_1based, y = rms_value, group = RespError, color = RespError)
-  # ) +
-  #   geom_line() +
-  #   geom_point(aes(color = is_outlier)) +
-  #   scale_color_manual(values = c("TRUE" = "red", "FALSE" = "black")) +
-  #   facet_wrap(~channel,nrow = 2) +
-  #   facet_trelliscope(Subject ~ epoch_1based)
+  df_filtered <- mark_EMG_outliers(
+    df_filtered,
+    ivs = ivs,
+    value_col = dv,
+    filter = filter_outliers,
+    diagnostic_mode = diagnostic_mode,
+    show_progress = show_progress
+  )
 
-  #let's interpolate bin values that are isolated
+
+#   Interpolate isolated outlier bins (optional) --------------------------
+
+
   df_filtered <- df_filtered %>%
-    group_by(Subject, channel, across(all_of(ivs)),epoch_1based) %>%
-    arrange(bin_index_1based, .by_group = TRUE) %>%
-    mutate(
+    dplyr::group_by(Subject, channel, dplyr::across(dplyr::all_of(ivs)), epoch_1based) %>%
+    dplyr::arrange(bin_index_1based, .by_group = TRUE) %>%
+    dplyr::mutate(
       interpolation_method = interpolation_method,
-      dvvalue = !!sym(dv),
-      prev_outlier = lag(is_outlier),
-      next_outlier = lead(is_outlier),
-      prev_value = lag(!!sym(dv)),
-      next_value = lead(!!sym(dv)),
-      value_interpolated = case_when(
-        interpolation_method == "isolated bins" & is_outlier == TRUE & prev_outlier == FALSE & next_outlier == FALSE ~ (prev_value + next_value) / 2,
-        TRUE ~ !!sym(dv)  # otherwise keep the original
+      dvvalue = rlang::eval_tidy(rlang::sym(dv)),
+      prev_outlier = dplyr::lag(is_outlier),
+      next_outlier = dplyr::lead(is_outlier),
+      prev_value = dplyr::lag(rlang::eval_tidy(rlang::sym(dv))),
+      next_value = dplyr::lead(rlang::eval_tidy(rlang::sym(dv))),
+      value_interpolated = dplyr::case_when(
+        interpolation_method == "isolated bins" &
+          is_outlier == TRUE &
+          prev_outlier == FALSE &
+          next_outlier == FALSE ~ (prev_value + next_value) / 2,
+        TRUE ~ rlang::eval_tidy(rlang::sym(dv))
       ),
-      is_outlier_interpolated = case_when(
-        interpolation_method == "isolated bins" & is_outlier == TRUE & prev_outlier == FALSE & next_outlier == FALSE ~ FALSE, #bin that can be interpolated will not regard as an outlier
-        TRUE ~ is_outlier  # otherwise keep the original
+      is_outlier_interpolated = dplyr::case_when(
+        interpolation_method == "isolated bins" &
+          is_outlier == TRUE &
+          prev_outlier == FALSE &
+          next_outlier == FALSE ~ FALSE,
+        TRUE ~ is_outlier
       )
     ) %>%
-    ungroup()
+    dplyr::ungroup()
 
 
-  # Flag epochs containing any outliers and also do baseline correction
+#   Flag epochs containing outliers + baseline correction -----------------
+
+
   df_filtered <- df_filtered %>%
-    group_by(Subject,channel,epoch_1based) %>%
-    mutate(epoch_contains_outlier = any(if_else(bin_index_1based %in% binrange_excludeoutlier,is_outlier,NA), na.rm = TRUE)) %>%
-    mutate(BL = mean(if_else(bin_index_1based %in% binrange_baseline, !!sym(dv),NA_real_),na.rm = TRUE),
-           BC = if (baseline_method == "subtraction") {
-             !!sym(dv) - BL
-           } else if (baseline_method == "division"){
-             !!sym(dv) / BL
-           } else if (baseline_method == "none"){
-             !!sym(dv)
-           }) %>%
-    mutate(epoch_contains_outlier_interpolated = any(if_else(bin_index_1based %in% binrange_excludeoutlier,is_outlier_interpolated,NA), na.rm = TRUE)) %>% #only outliers that cannot be interpolated
-    mutate(BL_interpolated = mean(if_else(bin_index_1based  %in% binrange_baseline, value_interpolated,NA_real_),na.rm = TRUE),
-           value_BC_interpolated = if (baseline_method == "subtraction") {
-             value_interpolated - BL_interpolated
-           } else if (baseline_method == "division"){
-             value_interpolated / BL_interpolated
-           } else if (baseline_method == "none"){
-             value_interpolated
-           },
-           baseline_method = baseline_method)
+    dplyr::group_by(Subject, channel, epoch_1based) %>%
+    dplyr::mutate(
+      epoch_contains_outlier = any(
+        dplyr::if_else(bin_index_1based %in% binrange_excludeoutlier, is_outlier, NA),
+        na.rm = TRUE
+      ),
+      BL = mean(
+        dplyr::if_else(bin_index_1based %in% binrange_baseline, rlang::eval_tidy(rlang::sym(dv)), NA_real_),
+        na.rm = TRUE
+      ),
+      BC = if (baseline_method == "subtraction") {
+        rlang::eval_tidy(rlang::sym(dv)) - BL
+      } else if (baseline_method == "division") {
+        rlang::eval_tidy(rlang::sym(dv)) / BL
+      } else {
+        rlang::eval_tidy(rlang::sym(dv))
+      },
+      epoch_contains_outlier_interpolated = any(
+        dplyr::if_else(
+          bin_index_1based %in% binrange_excludeoutlier,
+          is_outlier_interpolated,
+          NA
+        ),
+        na.rm = TRUE
+      ),
+      BL_interpolated = mean(
+        dplyr::if_else(bin_index_1based %in% binrange_baseline, value_interpolated, NA_real_),
+        na.rm = TRUE
+      ),
+      value_BC_interpolated = if (baseline_method == "subtraction") {
+        value_interpolated - BL_interpolated
+      } else if (baseline_method == "division") {
+        value_interpolated / BL_interpolated
+      } else {
+        value_interpolated
+      },
+      baseline_method = baseline_method
+    ) %>%
+    dplyr::ungroup()
 
-  # Summarize data: how many epochs had outliers (with/without interpolation)
+
+#   Summarize: how many epochs had outliers (with/without interpol --------
+
+
   df_filtered_sum <- df_filtered %>%
-    select(Subject, channel, epoch_1based, all_of(ivs), epoch_contains_outlier,epoch_contains_outlier_interpolated) %>%
-    distinct() %>%
-    group_by(Subject,channel,across(all_of(ivs))) %>%
-    summarize(n = n(),n_withoutliers = sum(epoch_contains_outlier, na.rm = TRUE),n_withoutliers_interpolated = sum(epoch_contains_outlier_interpolated, na.rm = TRUE),
-              baseline_method = baseline_method,
-              dv = dv) %>%
-    ungroup()
+    dplyr::select(
+      Subject, channel, epoch_1based, dplyr::all_of(ivs),
+      epoch_contains_outlier, epoch_contains_outlier_interpolated
+    ) %>%
+    dplyr::distinct() %>%
+    dplyr::group_by(Subject, channel, dplyr::across(dplyr::all_of(ivs))) %>%
+    dplyr::summarize(
+      n = dplyr::n(),
+      n_withoutliers = sum(epoch_contains_outlier, na.rm = TRUE),
+      n_withoutliers_interpolated = sum(epoch_contains_outlier_interpolated, na.rm = TRUE),
+      baseline_method = baseline_method,
+      dv = dv,
+      .groups = "drop"
+    )
 
-  # Standardization, only containing clean data
-  if(!str_detect(std_method,"epoch")){
+
+#   Standardization (only containing clean data) --------------------------
+
+
+  if (!stringr::str_detect(std_method, "epoch")) {
+
     df_avg_bin <- df_filtered %>%
-      filter(bin_index_1based %in% binrange_std) %>%
-      group_by(Subject,channel,bin_index_1based,across(all_of(ivs))) %>%
-      #  summarize(rms_mean_clean = mean(if_else(epoch_contains_outlier == FALSE,rms_BC,NA),na.rm = TRUE))
-      summarize(value_mean_clean = mean(if_else(epoch_contains_outlier_interpolated == FALSE,value_BC_interpolated,NA),na.rm = TRUE)) %>%
-      ungroup()
+      dplyr::filter(bin_index_1based %in% binrange_std) %>%
+      dplyr::group_by(Subject, channel, bin_index_1based, dplyr::across(dplyr::all_of(ivs))) %>%
+      dplyr::summarize(
+        value_mean_clean = mean(
+          dplyr::if_else(epoch_contains_outlier_interpolated == FALSE, value_BC_interpolated, NA_real_),
+          na.rm = TRUE
+        ),
+        .groups = "drop"
+      )
 
-    if (std_method=="none"){
-      #no standardization
+    if (std_method == "none") {
+
       df_avg_bin <- df_avg_bin %>%
-        mutate(value_mean_clean_std = value_mean_clean,
-               dv = dv,
-               std_method = std_method)
-    }else if (str_detect(std_method,"pooled")){
-      #classical: pooled
+        dplyr::mutate(
+          value_mean_clean_std = value_mean_clean,
+          dv = dv,
+          std_method = std_method
+        )
+
+    } else if (stringr::str_detect(std_method, "pooled")) {
+
       df_avg_bin <- df_avg_bin %>%
-        group_by(Subject,channel) %>%
-        mutate(value_mean_clean_MEAN = mean(value_mean_clean,na.rm = TRUE),
-               value_mean_clean_SD = sd(value_mean_clean,na.rm = TRUE),
-               value_mean_clean_std = if (str_detect(std_method,"scale")) {
-                 value_mean_clean/sd(value_mean_clean,na.rm = TRUE)}
-               else if(str_detect(std_method,"zscore")){
-                 (value_mean_clean - value_mean_clean_MEAN)/value_mean_clean_SD
-               }) %>%
-        mutate(dv = dv,std_method = std_method) %>%
-        ungroup()
+        dplyr::group_by(Subject, channel) %>%
+        dplyr::mutate(
+          value_mean_clean_MEAN = mean(value_mean_clean, na.rm = TRUE),
+          value_mean_clean_SD = stats::sd(value_mean_clean, na.rm = TRUE),
+          value_mean_clean_std = if (stringr::str_detect(std_method, "scale")) {
+            value_mean_clean / stats::sd(value_mean_clean, na.rm = TRUE)
+          } else if (stringr::str_detect(std_method, "zscore")) {
+            (value_mean_clean - value_mean_clean_MEAN) / value_mean_clean_SD
+          } else {
+            value_mean_clean
+          }
+        ) %>%
+        dplyr::ungroup() %>%
+        dplyr::mutate(dv = dv, std_method = std_method)
+
     }
 
     # Trial-level standardization
-    if (std_method=="none"){
-      df_filtered_bin <- df_filtered %>%
-        filter(bin_index_1based %in% binrange_std) %>%
-        mutate(value_clean_std = ifelse(epoch_contains_outlier_interpolated == FALSE,value_BC_interpolated,NA)) %>%
-        mutate(dv = dv,std_method = std_method)
-    }else if (str_detect(std_method,"pooled")){
-      df_filtered_bin <- df_filtered %>%
-        filter(bin_index_1based %in% binrange_std) %>%
-        left_join(df_avg_bin %>% select(Subject,channel,value_mean_clean_SD,value_mean_clean_MEAN) %>% distinct(),by = c("Subject","channel"))
+    if (std_method == "none") {
 
-      df_filtered_bin <- df_filtered_bin %>%
-        mutate(value_clean_std = if (str_detect(std_method,"scale")) {
-          ifelse(epoch_contains_outlier_interpolated == FALSE,value_BC_interpolated/value_mean_clean_SD,NA)}
-          else if(str_detect(std_method,"zscore")){
-            ifelse(epoch_contains_outlier_interpolated == FALSE,(value_BC_interpolated - value_mean_clean_MEAN)/value_mean_clean_SD,NA)
-          }) %>%
-        mutate(dv = dv,std_method = std_method)
+      df_filtered_bin <- df_filtered %>%
+        dplyr::filter(bin_index_1based %in% binrange_std) %>%
+        dplyr::mutate(
+          value_clean_std = ifelse(epoch_contains_outlier_interpolated == FALSE, value_BC_interpolated, NA_real_),
+          dv = dv,
+          std_method = std_method
+        )
+
+    } else if (stringr::str_detect(std_method, "pooled")) {
+
+      df_filtered_bin <- df_filtered %>%
+        dplyr::filter(bin_index_1based %in% binrange_std) %>%
+        dplyr::left_join(
+          df_avg_bin %>%
+            dplyr::select(Subject, channel, value_mean_clean_SD, value_mean_clean_MEAN) %>%
+            dplyr::distinct(),
+          by = c("Subject", "channel")
+        ) %>%
+        dplyr::mutate(
+          value_clean_std = if (stringr::str_detect(std_method, "scale")) {
+            ifelse(epoch_contains_outlier_interpolated == FALSE, value_BC_interpolated / value_mean_clean_SD, NA_real_)
+          } else if (stringr::str_detect(std_method, "zscore")) {
+            ifelse(
+              epoch_contains_outlier_interpolated == FALSE,
+              (value_BC_interpolated - value_mean_clean_MEAN) / value_mean_clean_SD,
+              NA_real_
+            )
+          } else {
+            ifelse(epoch_contains_outlier_interpolated == FALSE, value_BC_interpolated, NA_real_)
+          },
+          dv = dv,
+          std_method = std_method
+        )
+
+    } else {
+
+      # Fallback: no change
+      df_filtered_bin <- df_filtered %>%
+        dplyr::filter(bin_index_1based %in% binrange_std) %>%
+        dplyr::mutate(value_clean_std = ifelse(epoch_contains_outlier_interpolated == FALSE, value_BC_interpolated, NA_real_),
+                      dv = dv, std_method = std_method)
+
     }
-  }else if (str_detect(std_method,"epoch")){
-    # Std by epoch
+
+
+  } else {
+
+    # Standardize by epoch
     df_filtered_bin <- df_filtered %>%
-      filter(bin_index_1based %in% binrange_std) %>%
-      group_by(Subject,channel, bin_index_1based) %>%
-      mutate(value_clean_SD = sd(if_else(epoch_contains_outlier_interpolated == FALSE, value_BC_interpolated,NA_real_),na.rm = TRUE),
-             value_clean_MEAN = mean(if_else(epoch_contains_outlier_interpolated == FALSE, value_BC_interpolated,NA_real_),na.rm = TRUE)) %>%
-      ungroup() %>%
-      mutate(value_clean_std = if (str_detect(std_method,"scale")) {
-        ifelse(epoch_contains_outlier_interpolated == FALSE,value_BC_interpolated/value_clean_SD,NA)}
-        else if(str_detect(std_method,"zscore")){
-          ifelse(epoch_contains_outlier_interpolated == FALSE,(value_BC_interpolated - value_clean_MEAN)/value_clean_SD,NA)
-        }) %>%
-      mutate(dv = dv,std_method = std_method)
+      dplyr::filter(bin_index_1based %in% binrange_std) %>%
+      dplyr::group_by(Subject, channel, bin_index_1based) %>%
+      dplyr::mutate(
+        value_clean_SD = stats::sd(
+          dplyr::if_else(epoch_contains_outlier_interpolated == FALSE, value_BC_interpolated, NA_real_),
+          na.rm = TRUE
+        ),
+        value_clean_MEAN = mean(
+          dplyr::if_else(epoch_contains_outlier_interpolated == FALSE, value_BC_interpolated, NA_real_),
+          na.rm = TRUE
+        )
+      ) %>%
+      dplyr::ungroup() %>%
+      dplyr::mutate(
+        value_clean_std = if (stringr::str_detect(std_method, "scale")) {
+          ifelse(epoch_contains_outlier_interpolated == FALSE, value_BC_interpolated / value_clean_SD, NA_real_)
+        } else if (stringr::str_detect(std_method, "zscore")) {
+          ifelse(epoch_contains_outlier_interpolated == FALSE, (value_BC_interpolated - value_clean_MEAN) / value_clean_SD, NA_real_)
+        } else {
+          ifelse(epoch_contains_outlier_interpolated == FALSE, value_BC_interpolated, NA_real_)
+        },
+        dv = dv,
+        std_method = std_method
+      )
 
     df_avg_bin <- df_filtered_bin %>%
-      group_by(Subject,channel,bin_index_1based,across(all_of(ivs))) %>%
-      summarize(value_mean_clean_std = mean(value_clean_std,na.rm = TRUE)) %>%
-      ungroup() %>%
-      mutate(dv = dv,std_method = std_method)
+      dplyr::group_by(Subject, channel, bin_index_1based, dplyr::across(dplyr::all_of(ivs))) %>%
+      dplyr::summarize(
+        value_mean_clean_std = mean(value_clean_std, na.rm = TRUE),
+        .groups = "drop"
+      ) %>%
+      dplyr::mutate(dv = dv, std_method = std_method)
+
 
   }
 
 
+#   Save results (currently only dv + baseline_method are used as  --------
 
-  # Save results
+
   key <- paste(dv, baseline_method, sep = "__")
+  df_filtered_bin_all <- list()
+  df_avg_bin_all <- list()
+  df_filtered_sum_all <- list()
+
   df_filtered_bin_all[[key]] <- df_filtered_bin
   df_avg_bin_all[[key]] <- df_avg_bin
   df_filtered_sum_all[[key]] <- df_filtered_sum
 
 
-  # Merge nested lists into final data frames
-  df_filtered_bin_all <- bind_rows(df_filtered_bin_all)
-  df_avg_bin_all <- bind_rows(df_avg_bin_all)
-  df_filtered_sum_all <- bind_rows(df_filtered_sum_all)
+#   Merge nested lists into final data frames -----------------------------
 
-  # return(list(
-  #   df_filtered_sum = df_filtered_sum_all,
-  #   df_avg_bin = df_avg_bin_all,
-  #   df_filtered_bin = df_filtered_bin_all
-  # ))
-  #
-  return(df_filtered_bin_all)
 
+  df_filtered_bin_all <- dplyr::bind_rows(df_filtered_bin_all)
+  df_avg_bin_all <- dplyr::bind_rows(df_avg_bin_all)
+  df_filtered_sum_all <- dplyr::bind_rows(df_filtered_sum_all)
+
+
+#   Return bin-level output (consistent with your original functio --------
+
+
+  df_filtered_bin_all
 }
