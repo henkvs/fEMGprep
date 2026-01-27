@@ -1,6 +1,6 @@
 #' Detect outliers, baseline-correct, and standardize facial EMG data
 #'
-#' Pipeline that flags outliers (via [mark_EMG_outliers()]), optionally interpolates
+#' Pipeline that flags outliers (via [_outliers()]), optionally interpolates
 #' isolated outlier bins, performs baseline correction, and standardizes values using
 #' pooled or epoch-based methods.
 #'
@@ -72,7 +72,7 @@ process_emg_data <- function(df, ivs,
 #   Mark outliers ---------------------------------------------------------
 
 
-  df_filtered <- mark_EMG_outliers(
+  df_filtered <- outliers(
     df_filtered,
     ivs = ivs,
     value_col = dv,

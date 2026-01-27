@@ -78,9 +78,9 @@ mark_EMG_outliers <- function(df,
     dplyr::group_by(Subject, channel, dplyr::across(dplyr::all_of(ivs)), epoch_1based) %>%
     dplyr::arrange(bin_index_1based, .by_group = TRUE) %>%
     dplyr::mutate(
-      RMSz1 = stats::scale(rlang::eval_tidy(rlang::sym(value_col)))[, 1],
+      RMSz1 = base::scale(rlang::eval_tidy(rlang::sym(value_col)))[, 1],
       deriv_rms = rlang::eval_tidy(rlang::sym(value_col)) - dplyr::lag(rlang::eval_tidy(rlang::sym(value_col))),
-      RMSz2 = stats::scale(deriv_rms)[, 1]
+      RMSz2 = base::scale(deriv_rms)[, 1]
     ) %>%
     dplyr::ungroup()
 
@@ -94,8 +94,8 @@ mark_EMG_outliers <- function(df,
     dplyr::group_by(Subject, channel, dplyr::across(dplyr::all_of(ivs)), bin_index_1based) %>%
     dplyr::arrange(epoch_1based, .by_group = TRUE) %>%
     dplyr::mutate(
-      RMSz3 = stats::scale(rlang::eval_tidy(rlang::sym(value_col)))[, 1],
-      RMSz4 = stats::scale(deriv_rms)[, 1]
+      RMSz3 = base::scale(rlang::eval_tidy(rlang::sym(value_col)))[, 1],
+      RMSz4 = base::scale(deriv_rms)[, 1]
     ) %>%
     dplyr::ungroup()
 

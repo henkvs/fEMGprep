@@ -55,7 +55,7 @@ A data frame at the bin level containing processed values and flags
 (including baseline corrected and standardized values depending on settings).
 }
 \description{
-Pipeline that flags outliers (via [mark_EMG_outliers()]), optionally interpolates
+Pipeline that flags outliers (via [_outliers()]), optionally interpolates
 isolated outlier bins, performs baseline correction, and standardizes values using
 pooled or epoch-based methods.
 }
