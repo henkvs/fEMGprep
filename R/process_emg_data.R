@@ -52,6 +52,23 @@ process_emg_data <- function(df, ivs,
   df_filtered <- df
 
 
+  n_steps <- 6
+
+  pb <- NULL
+  if (isTRUE(show_progress)) {
+    pb <- progress::progress_bar$new(
+      format = "[:bar] :current/:total (:percent) eta: :eta",
+      total = n_steps,
+      clear = FALSE,
+      width = 60
+    )
+    pb$tick() # 0: After init
+  }
+
+  # TODO: check if all cols exists
+  # TODO: check if epoch not nested in condition and unique
+
+
 #   Filter expression for outlier detection -------------------------------
 
 
@@ -74,6 +91,7 @@ process_emg_data <- function(df, ivs,
     show_progress = show_progress
   )
 
+  if (!is.null(pb)) pb$tick() # 1: After outliers are marked with its own pb
 
 #   Interpolate isolated outlier bins (optional) --------------------------
 
@@ -105,6 +123,8 @@ process_emg_data <- function(df, ivs,
     ) %>%
     dplyr::ungroup()
 
+
+  if (!is.null(pb)) pb$tick() # 2
 
 #   Flag epochs containing outliers + baseline correction -----------------
 
@@ -150,6 +170,7 @@ process_emg_data <- function(df, ivs,
     ) %>%
     dplyr::ungroup()
 
+  if (!is.null(pb)) pb$tick() # 3
 
 #   Summarize: how many epochs had outliers (with/without interpol --------
 
@@ -170,6 +191,7 @@ process_emg_data <- function(df, ivs,
       .groups = "drop"
     )
 
+  if (!is.null(pb)) pb$tick() # 4
 
 #   Standardization (only containing clean data) --------------------------
 
@@ -264,6 +286,8 @@ process_emg_data <- function(df, ivs,
     }
 
 
+
+
   } else {
 
     # Standardize by epoch
@@ -303,7 +327,7 @@ process_emg_data <- function(df, ivs,
 
 
   }
-
+  if (!is.null(pb)) pb$tick() # 5
 
 #   Save results (currently only dv + baseline_method are used as  --------
 
@@ -330,4 +354,6 @@ process_emg_data <- function(df, ivs,
 
 
   df_filtered_bin_all
+
+  if (!is.null(pb)) pb$tick() # 6
 }
