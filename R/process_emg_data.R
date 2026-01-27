@@ -52,17 +52,17 @@ process_emg_data <- function(df, ivs,
   df_filtered <- df
 
 
-  n_steps <- 6
+  n_steps <- 7
 
-  pb <- NULL
+  pb2 <- NULL
   if (isTRUE(show_progress)) {
-    pb <- progress::progress_bar$new(
+    pb2 <- progress::progress_bar$new(
       format = "[:bar] :current/:total (:percent) eta: :eta",
       total = n_steps,
       clear = FALSE,
       width = 60
     )
-    pb$tick() # 0: After init
+    pb2$tick() # 0: After init
   }
 
   # TODO: check if all cols exists
@@ -91,7 +91,7 @@ process_emg_data <- function(df, ivs,
     show_progress = show_progress
   )
 
-  if (!is.null(pb)) pb$tick() # 1: After outliers are marked with its own pb
+  if (!is.null(pb2)) pb2$tick() # 1: After outliers are marked with its own pb2
 
 #   Interpolate isolated outlier bins (optional) --------------------------
 
@@ -124,7 +124,7 @@ process_emg_data <- function(df, ivs,
     dplyr::ungroup()
 
 
-  if (!is.null(pb)) pb$tick() # 2
+  if (!is.null(pb2)) pb2$tick() # 2
 
 #   Flag epochs containing outliers + baseline correction -----------------
 
@@ -170,7 +170,7 @@ process_emg_data <- function(df, ivs,
     ) %>%
     dplyr::ungroup()
 
-  if (!is.null(pb)) pb$tick() # 3
+  if (!is.null(pb2)) pb2$tick() # 3
 
 #   Summarize: how many epochs had outliers (with/without interpol --------
 
@@ -191,7 +191,7 @@ process_emg_data <- function(df, ivs,
       .groups = "drop"
     )
 
-  if (!is.null(pb)) pb$tick() # 4
+  if (!is.null(pb2)) pb2$tick() # 4
 
 #   Standardization (only containing clean data) --------------------------
 
@@ -327,7 +327,7 @@ process_emg_data <- function(df, ivs,
 
 
   }
-  if (!is.null(pb)) pb$tick() # 5
+  if (!is.null(pb2)) pb2$tick() # 5
 
 #   Save results (currently only dv + baseline_method are used as  --------
 
@@ -344,6 +344,7 @@ process_emg_data <- function(df, ivs,
 
 #   Merge nested lists into final data frames -----------------------------
 
+  if (!is.null(pb2)) pb2$tick() # 6
 
   df_filtered_bin_all <- dplyr::bind_rows(df_filtered_bin_all)
   df_avg_bin_all <- dplyr::bind_rows(df_avg_bin_all)
@@ -352,7 +353,7 @@ process_emg_data <- function(df, ivs,
 
 #   Return bin-level output (consistent with your original functio --------
 
-  if (!is.null(pb)) pb$tick() # 6
+
 
   df_filtered_bin_all
 
