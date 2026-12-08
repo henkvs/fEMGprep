@@ -1,52 +1,71 @@
-
 <!-- README.md is generated from README.Rmd. Please edit that file -->
 
 # fEMGprep
 
-<!-- badges: start -->
-<!-- badges: end -->
-
-The goal of fEMGprep is to …
+Preprocess binned facial electromyography (fEMG) data: detect outliers,
+interpolate isolated outlier bins, flag contaminated epochs, baseline-correct,
+and standardize clean values.
 
 ## Installation
 
-You can install the development version of fEMGprep from
-[GitHub](https://github.com/) with:
-
-``` r
+```r
 # install.packages("pak")
 pak::pak("henkvs/fEMGprep")
 ```
 
-## Example
+To install a local development copy, run `devtools::install()` from the package root.
 
-This is a basic example which shows you how to solve a common problem:
+## Input and example
 
-``` r
+Provide one row per subject, channel, epoch and bin. Required identifiers are
+`Subject`, `channel`, `epoch_1based` and `bin_index_1based`. Epoch IDs must be
+unique across conditions within each subject/channel; condition values must
+be constant within an epoch. Specify condition columns with `ivs` (or use
+`character(0)` to pool conditions). EMG values must be numeric; missing values
+are permitted.
+
+```r
 library(fEMGprep)
-## basic example code
+set.seed(42)
+df <- expand.grid(Subject = 1:2, channel = "corrugator", epoch_1based = 1:12,
+                  bin_index_1based = 1:20)
+df$condition <- ifelse(df$epoch_1based <= 6, "A", "B")
+df$rms_value <- runif(nrow(df), 1, 5)
+
+out <- process_emg_data(df, ivs = "condition", dv = "rms_value",
+                        binrange_outlierdetection = 3:20, binrange_baseline = 3,
+                        binrange_std = 4:13, std_method = "scale by pooled")
+head(out)
 ```
 
-What is special about using `README.Rmd` instead of just `README.md`?
-You can include R chunks like so:
+`mark_EMG_outliers()` can also be used independently to obtain the four
+z-scores and outlier flags without baseline correction or standardization.
 
-``` r
-summary(cars)
-#>      speed           dist       
-#>  Min.   : 4.0   Min.   :  2.00  
-#>  1st Qu.:12.0   1st Qu.: 26.00  
-#>  Median :15.0   Median : 36.00  
-#>  Mean   :15.4   Mean   : 42.98  
-#>  3rd Qu.:19.0   3rd Qu.: 56.00  
-#>  Max.   :25.0   Max.   :120.00
+## Processing decisions
+
+- Outlier detection uses value and derivative z-scores within and across epochs.
+  Bins outside the detection range have unknown flags (`NA`). Unknown flags alone
+  do not cause epoch exclusion.
+- Isolated flagged bins can be interpolated using their two neighboring
+  non-outlier rows; contaminated epochs are identified after interpolation.
+- Baseline correction is applied within each epoch, separately for the original
+  and interpolated values.
+- Pooled standardization uses the distribution of condition/bin means within
+  subject/channel. Epoch-based standardization uses the distribution across
+  epochs at each subject/channel/bin, pooling conditions.
+- The output retains only `binrange_std`. Contaminated epochs remain present,
+  but their `value_clean_std` is missing. Zero or undefined standard deviations
+  and invalid baselines produce warnings rather than silently changing the formulas.
+
+Use `show_progress = FALSE` to suppress processing messages. Warnings and errors
+remain visible. See `?process_emg_data` and `?mark_EMG_outliers` for details.
+
+## Development
+
+```r
+# From the package root
+devtools::document()
+devtools::check()
 ```
 
-You’ll still need to render `README.Rmd` regularly, to keep `README.md`
-up-to-date. `devtools::build_readme()` is handy for this.
-
-You can also embed plots, for example:
-
-<img src="man/figures/README-pressure-1.png" width="100%" />
-
-In that case, don’t forget to commit and push the resulting figure
-files, so they display on GitHub and CRAN.
+The regression tests in `tests/` are run by `R CMD check`.

@@ -2,3 +2,8 @@
 
 export(mark_EMG_outliers)
 export(process_emg_data)
+import(data.table)
+importFrom(rlang,
+  .data,
+  .env
+)

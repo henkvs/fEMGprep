@@ -1,129 +1,204 @@
-#' Mark outlier bins in facial EMG data using multi-step z-score rules
+#' Mark outlier bins in facial EMG data
 #'
-#' Computes four z-score metrics (within-epoch value and derivative; across-epoch value
-#' and derivative) and flags bins as outliers if any exceed the specified thresholds.
-#' Refer to Berger, A., Mitschke, V., Dignath, D., Eder, A., & van Steenbergen, H. (2020).
-#' The face of control: Corrugator supercilii tracks aversive conflict signals in the service
-#' of adaptive cognitive control. Psychophysiology, 57, e13524.
-#' Optionally applies a filtering expression prior to computing z-scores.
+#' Computes four z-scores and flags a bin when any absolute z-score exceeds
+#' its corresponding threshold.
 #'
-#' @param df A data frame containing facial EMG data. Required columns: Subject,channel,epoch_1based,bin_index_1based, any dv column(s) (e.g., "rms_value")
-#' @param ivs Character vector of grouping column name(s) used as independent variables
-#' (conditions) for grouping (e.g., c("RespError","Condition")). Can be a single column
-#' name (character).
-#' @param value_col Name of the numeric column containing EMG values to evaluate
-#' (e.g., "rms_value").
-#' @param z_thresholds Numeric vector of length 4 with thresholds for RMSz1..RMSz4.
-#' @param diagnostic_mode Logical; reserved for future use.
-#' @param filter Optional string with a dplyr filter expression evaluated on df
-#' before computing outliers (e.g., "bin_index_1based `%in%` c(3,4,5)").
-#' @param show_progress Logical; if TRUE, shows a progress bar (default TRUE).
+#' @param df A nonempty data frame with `Subject`, `channel`, `epoch_1based`,
+#'   `bin_index_1based`, the condition columns in `ivs`, and a numeric EMG column.
+#'   Epoch and bin indices must be positive integers. Within each subject and
+#'   channel, an epoch must belong to one condition combination and each bin
+#'   must occur at most once. Grouping identifiers must not be missing.
+#' @param ivs Character vector of condition column names. Use `character(0)`
+#'   to pool across conditions.
+#' @param value_col Name of the numeric EMG column, e.g. `"rms_value"`.
+#'   Missing values are allowed; infinite values are not.
+#' @param z_thresholds Four nonnegative numeric thresholds, in order RMSz1 to
+#'   RMSz4. Use `Inf` to prevent a metric from flagging an outlier.
+#' @param diagnostic_mode Logical scalar, reserved for future use; currently
+#'   has no effect.
+#' @param filter Optional character scalar containing a dplyr filter expression,
+#'   e.g. `"bin_index_1based %in% 3:20"`. Only matching rows enter the calculations.
+#' @param show_progress Logical scalar; report processing stages and counts
+#'   with messages when `TRUE`.
 #'
-#' @return df with added columns: RMSz1, RMSz2, RMSz3, RMSz4, is_outlier.
+#' @details
+#' RMSz1 and RMSz2 standardize the EMG value and its first difference within
+#' subject, channel, condition and epoch. Differences are calculated between
+#' successive selected rows ordered by bin index, not divided by elapsed time.
+#' RMSz3 and RMSz4 standardize those same quantities across epochs, within
+#' subject, channel, condition and bin. All four use the sample standard deviation.
+#' The first selected bin has no derivative. Missing or undefined z-scores
+#' are retained; a flag is TRUE if any available metric exceeds its threshold,
+#' FALSE if all four comparisons are FALSE, and NA otherwise. Rows excluded
+#' by the filter receive NA for all five output columns.
 #'
-#' @examples
-#' # df2 <- mark_EMG_outliers(df, ivs = "RespError", value_col = "rms_value")
-#'
+#' @return The input data frame in its original row order, with numeric columns
+#'   `RMSz1`, `RMSz2`, `RMSz3`, `RMSz4` and logical `is_outlier`. Existing columns
+#'   with these names are replaced. The input is not modified by reference.
+#' @references Berger, A., Mitschke, V., Dignath, D., Eder, A., & van Steenbergen,
+#'   H. (2020). The face of control: Corrugator supercilii tracks aversive conflict
+#'   signals in the service of adaptive cognitive control. Psychophysiology, 57, e13524.
+#' @seealso [process_emg_data()]
+#' @import data.table
+#' @importFrom rlang .data .env
 #' @export
-mark_EMG_outliers <- function(df,
-                              ivs = "condition",
-                              value_col = "rms_value",
+#' @examples
+#' df <- expand.grid(Subject = 1, channel = "corrugator", epoch_1based = 1:4,
+#'                   bin_index_1based = 1:5, condition = "A")
+#' df$rms_value <- sqrt(seq_len(nrow(df)))
+#' mark_EMG_outliers(df, show_progress = FALSE)
+mark_EMG_outliers <- function(df, ivs = "condition", value_col = "rms_value",
                               z_thresholds = c(3.5, 3.5, 3.5, 3.5),
-                              diagnostic_mode = FALSE,
-                              filter = NULL,
+                              diagnostic_mode = FALSE, filter = NULL,
                               show_progress = TRUE) {
+  # Validate input ----
+  validate_emg_data(df, ivs, value_col)
+  validate_outlier_args(z_thresholds, diagnostic_mode, show_progress)
+  out_cols <- c("RMSz1", "RMSz2", "RMSz3", "RMSz4", "is_outlier")
+  grp_epoch <- c("Subject", "channel", ivs, "epoch_1based")
+  grp_bin <- c("Subject", "channel", ivs, "bin_index_1based")
+  keys <- c(grp_epoch, "bin_index_1based")
 
-  n_steps <- 5 # filtering, RMSz1&2, RMSz3&4, marking outliers (+ init)
-
-  pb <- NULL
-  if (isTRUE(show_progress)) {
-    pb <- progress::progress_bar$new(
-      format = "[:bar] :current/:total (:percent) eta: :eta",
-      total = n_steps,
-      clear = FALSE,
-      width = 60
-    )
-    pb$tick() # 0: After init
-  }
-
-
-# Evaluate filter expression if provided ----------------------------------
-
-
-
+  # Select rows without losing their original positions ----
   if (!is.null(filter)) {
-    # be careful with this, can be buggy and corrupt your dataframe
-    df_filtered <- df %>% dplyr::filter(!!rlang::parse_expr(filter))
+    check_string(filter, "filter")
+    filter_df <- as.data.frame(df)
+    row_col <- ".emg_row_id"
+    while (row_col %in% names(filter_df)) row_col <- paste0(row_col, "_")
+    filter_df[[row_col]] <- seq_len(nrow(df))
+    idx <- dplyr::filter(filter_df, !!rlang::parse_expr(filter))[[row_col]]
   } else {
-    df_filtered <- df
+    idx <- seq_len(nrow(df))
+  }
+  report_emg(show_progress, "  Outlier detection: ", length(idx), " of ", nrow(df), " bins selected.")
+  if (!length(idx)) warning("No rows selected for outlier detection.", call. = FALSE)
+
+  # A separate working table avoids modifying the caller's data by reference.
+  DT <- data.table::as.data.table(as.data.frame(df)[idx, keys, drop = FALSE])
+  if (length(idx)) DT[, `:=`(.row_id = idx, .value = as.numeric(df[[value_col]][idx]))]
+
+  # Within-epoch z-scores ----
+  if (nrow(DT)) {
+    report_emg(show_progress, "  Computing within-epoch value and derivative z-scores.")
+    data.table::setorderv(DT, c(grp_epoch, "bin_index_1based"), na.last = TRUE)
+    DT[, c("RMSz1", "deriv_rms", "RMSz2") := {
+      d <- .value - data.table::shift(.value)
+      list(emg_zscore(.value), d, emg_zscore(d))
+    }, by = grp_epoch]
+
+    # Across-epoch z-scores ----
+    report_emg(show_progress, "  Computing across-epoch value and derivative z-scores.")
+    DT[, `:=`(RMSz3 = emg_zscore(.value), RMSz4 = emg_zscore(deriv_rms)), by = grp_bin]
+
+    # A TRUE comparison takes precedence over missing comparisons.
+    DT[, is_outlier := abs(RMSz1) > z_thresholds[1] | abs(RMSz2) > z_thresholds[2] |
+         abs(RMSz3) > z_thresholds[3] | abs(RMSz4) > z_thresholds[4]]
   }
 
-  if (!is.null(pb)) pb$tick() # 1: After filtering
+  # Restore original rows, including those outside the filter ----
+  out <- if (data.table::is.data.table(df)) data.table::copy(df) else df
+  for (col in out_cols) {
+    x <- if (col == "is_outlier") rep(NA, nrow(df)) else rep(NA_real_, nrow(df))
+    if (length(idx)) x[DT$.row_id] <- DT[[col]]
+    out[[col]] <- x
+  }
+  report_emg(show_progress, "  Flagged bins: ", sum(out$is_outlier, na.rm = TRUE),
+             "; selected bins with unknown status: ", sum(is.na(out$is_outlier[idx])), ".")
+  out
+}
 
+# Equivalent to base::scale() with sample SD; undefined scores remain missing.
+emg_zscore <- function(x) {
+  x <- x - mean(x, na.rm = TRUE)
+  n <- sum(!is.na(x))
+  x / sqrt(sum(x^2, na.rm = TRUE) / max(1, n - 1L))
+}
 
-#  Compute RMSz1 and RMSz2: z-scores and derivative z-scores withi --------
+# Shared validation and reporting ----
+check_string <- function(x, arg) {
+  if (!is.character(x) || length(x) != 1L || is.na(x) || !nzchar(x)) {
+    stop(arg, " must be a nonempty character scalar.", call. = FALSE)
+  }
+}
 
+check_flag <- function(x, arg) {
+  if (!is.logical(x) || length(x) != 1L || is.na(x)) {
+    stop(arg, " must be TRUE or FALSE.", call. = FALSE)
+  }
+}
 
-  df_filtered <- df_filtered %>%
-    dplyr::group_by(Subject, channel, dplyr::across(dplyr::all_of(ivs)), epoch_1based) %>%
-    dplyr::arrange(bin_index_1based, .by_group = TRUE) %>%
-    dplyr::mutate(
-      RMSz1 = base::scale(rlang::eval_tidy(rlang::sym(value_col)))[, 1],
-      deriv_rms = rlang::eval_tidy(rlang::sym(value_col)) - dplyr::lag(rlang::eval_tidy(rlang::sym(value_col))),
-      RMSz2 = base::scale(deriv_rms)[, 1]
-    ) %>%
-    dplyr::ungroup()
+check_bins <- function(x, arg, allow_empty = FALSE) {
+  if (!is.numeric(x) || !is.null(dim(x)) || (!allow_empty && !length(x)) || any(!is.finite(x)) ||
+      any(x < 1 | x != floor(x))) {
+    stop(arg, " must contain positive integer bin indices",
+         if (allow_empty) " (or be an empty numeric vector)." else ".", call. = FALSE)
+  }
+}
 
-  if (!is.null(pb)) pb$tick() # 2: After RMSz1 and RMSz2
+# These columns are generated by the pipeline and cannot serve as identifiers.
+emg_output_cols <- function() {
+  c("RMSz1", "RMSz2", "RMSz3", "RMSz4", "is_outlier", "dvvalue", "interpolation_method",
+    "prev_outlier", "next_outlier", "prev_value", "next_value", "value_interpolated",
+    "is_outlier_interpolated", "epoch_contains_outlier", "epoch_contains_outlier_interpolated",
+    "BL", "BL_interpolated", "BC", "value_BC_interpolated", "baseline_method",
+    "value_clean_std", "value_mean_clean_MEAN", "value_mean_clean_SD", "value_clean_MEAN",
+    "value_clean_SD", "value_mean_clean", "dv", "std_method", "in_baseline", "in_exclude", ".row_id", ".value",
+    "deriv_rms", "z_thresholds", "grp_epoch", "grp_bin", "keys", "idx")
+}
 
+validate_emg_data <- function(df, ivs, value_col) {
+  if (!is.data.frame(df) || !nrow(df)) stop("df must be a nonempty data frame.", call. = FALSE)
+  if (anyNA(names(df)) || any(!nzchar(names(df))) || anyDuplicated(names(df))) {
+    stop("df must have unique, nonempty column names.", call. = FALSE)
+  }
+  check_string(value_col, "EMG value column")
+  id_cols <- c("Subject", "channel", "epoch_1based", "bin_index_1based")
+  if (!is.character(ivs) || anyNA(ivs) || any(!nzchar(ivs)) || anyDuplicated(ivs)) {
+    stop("ivs must be a character vector of unique column names.", call. = FALSE)
+  }
+  conflicts <- intersect(c(ivs, value_col), c(id_cols, emg_output_cols()))
+  if (length(conflicts) || value_col %in% ivs) {
+    stop("Condition and EMG columns must be distinct from identifiers and generated/reserved columns: ",
+         paste(unique(c(conflicts, intersect(value_col, ivs))), collapse = ", "), call. = FALSE)
+  }
+  required <- c(id_cols, ivs, value_col)
+  missing <- setdiff(required, names(df))
+  if (length(missing)) stop("Missing required columns: ", paste(missing, collapse = ", "), call. = FALSE)
+  data <- as.data.frame(df)
+  identifiers <- data[c(id_cols, ivs)]
+  invalid <- names(identifiers)[!vapply(identifiers, function(x) is.atomic(x) && is.null(dim(x)) &&
+                                        !anyNA(x), logical(1))]
+  if (length(invalid)) stop("Invalid or missing grouping identifiers in: ",
+                            paste(invalid, collapse = ", "), call. = FALSE)
+  check_bins(data$epoch_1based, "epoch_1based")
+  check_bins(data$bin_index_1based, "bin_index_1based")
+  value <- data[[value_col]]
+  if (!is.numeric(value) || !is.null(dim(value)) || any(is.infinite(value))) {
+    stop("The EMG column '", value_col, "' must be numeric without infinite values.", call. = FALSE)
+  }
 
-#   Compute RMSz3 and RMSz4: z-scores across epochs grouped by Sub --------
+  # Baseline correction assumes conditions do not vary within an epoch.
+  epoch_cols <- c("Subject", "channel", "epoch_1based")
+  epoch_conditions <- unique(data[c(epoch_cols, ivs)])
+  if (anyDuplicated(epoch_conditions[epoch_cols])) {
+    stop("An epoch belongs to multiple condition combinations within a subject/channel. ",
+         "Use a unique epoch_1based identifier across conditions.", call. = FALSE)
+  }
+  if (anyDuplicated(data[id_cols])) {
+    stop("Duplicate Subject/channel/epoch/bin combinations detected.", call. = FALSE)
+  }
+  invisible(NULL)
+}
 
+validate_outlier_args <- function(z_thresholds, diagnostic_mode, show_progress) {
+  if (!is.numeric(z_thresholds) || !is.null(dim(z_thresholds)) || length(z_thresholds) != 4L || anyNA(z_thresholds) ||
+      any(z_thresholds < 0)) {
+    stop("z_thresholds must contain four nonnegative numeric thresholds.", call. = FALSE)
+  }
+  check_flag(diagnostic_mode, "diagnostic_mode")
+  check_flag(show_progress, "show_progress")
+}
 
-  df_filtered <- df_filtered %>%
-    dplyr::group_by(Subject, channel, dplyr::across(dplyr::all_of(ivs)), bin_index_1based) %>%
-    dplyr::arrange(epoch_1based, .by_group = TRUE) %>%
-    dplyr::mutate(
-      RMSz3 = base::scale(rlang::eval_tidy(rlang::sym(value_col)))[, 1],
-      RMSz4 = base::scale(deriv_rms)[, 1]
-    ) %>%
-    dplyr::ungroup()
-
-  if (!is.null(pb)) pb$tick() # 3: After RMSz3 and RMSz4
-
-
-#   Mark outliers ---------------------------------------------------------
-
-
-  df_filtered <- df_filtered %>%
-    dplyr::mutate(
-      is_outlier = purrr::pmap_lgl(
-        list(RMSz1, RMSz2, RMSz3, RMSz4),
-        ~ abs(..1) > z_thresholds[1] ||
-          abs(..2) > z_thresholds[2] ||
-          abs(..3) > z_thresholds[3] ||
-          abs(..4) > z_thresholds[4]
-      )
-    )
-
-  if (!is.null(pb)) pb$tick() # 4: After marking outliers
-
-
-#   Join with original df to return full data with new columns ------------
-
-
-  cols_to_remove <- intersect(names(df), c("RMSz1", "RMSz2", "RMSz3", "RMSz4", "is_outlier"))
-
-  df <- df %>%
-    dplyr::select(-dplyr::all_of(cols_to_remove)) %>% # remove existing versions
-    dplyr::left_join(
-      df_filtered %>%
-        dplyr::select(
-          Subject, channel, dplyr::all_of(ivs), epoch_1based, bin_index_1based,
-          RMSz1, RMSz2, RMSz3, RMSz4, is_outlier
-        ),
-      by = c("Subject", "channel", ivs, "epoch_1based", "bin_index_1based")
-    )
-
-  df
+report_emg <- function(show_progress, ...) {
+  if (show_progress) message(...)
 }
