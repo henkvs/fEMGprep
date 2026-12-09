@@ -19,8 +19,13 @@ Depends: R (>= 4.1.0)
 Imports:
     data.table,
     dplyr (>= 1.0.0),
+    ggplot2 (>= 3.4.0),
     rlang,
     stats,
     tibble,
     utils
 Config/roxygen2/version: 8.1.2
+Suggests: 
+    knitr,
+    rmarkdown
+VignetteBuilder: knitr

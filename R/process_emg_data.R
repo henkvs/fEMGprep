@@ -35,6 +35,12 @@
 #' pooling conditions. Scaling divides by SD; z-scoring also subtracts the mean.
 #' Missing baselines, zero baselines for division, and undefined or zero SDs
 #' produce warnings; arithmetic results (including NaN/Inf) are not silently replaced.
+#' With `show_progress = TRUE`, exclusion percentages are reported for input
+#' epochs rejected after interpolation and for observed analysis bins with
+#' non-finite final values. Both reports include the overall percentage and
+#' the unweighted mean and range across observed subject/channel/condition
+#' combinations (all columns in `ivs`). Bins outside `binrange_std` and absent
+#' rows are not counted as unusable analysis bins.
 #'
 #' @return An ungrouped tibble with one row per input bin in `binrange_std`,
 #'   sorted by subject, channel, condition, epoch and bin. In addition to input
@@ -86,6 +92,7 @@ process_emg_data <- function(df, ivs, dv = c("rms_value", "mav_value"),
 
   grp_subject <- c("Subject", "channel")
   grp_epoch <- c(grp_subject, "epoch_1based")
+  grp_exclusion <- c(grp_subject, ivs)
   grp_interp <- c(grp_subject, ivs, "epoch_1based")
   grp_bin <- c(grp_subject, "bin_index_1based")
   grp_avg <- c(grp_bin, ivs)
@@ -132,22 +139,26 @@ process_emg_data <- function(df, ivs, dv = c("rms_value", "mav_value"),
     dplyr::group_by(dplyr::across(dplyr::all_of(grp_epoch))) |>
     dplyr::mutate(
       epoch_contains_outlier = any(.data$is_outlier[.data$bin_index_1based %in%
-                                                    .env$binrange_excludeoutlier], na.rm = TRUE),
+                                                      .env$binrange_excludeoutlier], na.rm = TRUE),
       epoch_contains_outlier_interpolated = any(.data$is_outlier_interpolated[
         .data$bin_index_1based %in% .env$binrange_excludeoutlier], na.rm = TRUE),
       BL = mean(.data$dvvalue[.data$bin_index_1based %in% .env$binrange_baseline], na.rm = TRUE),
       BL_interpolated = mean(.data$value_interpolated[.data$bin_index_1based %in%
-                                                       .env$binrange_baseline], na.rm = TRUE),
+                                                        .env$binrange_baseline], na.rm = TRUE),
       BC = correct_baseline(.data$dvvalue, .data$BL, .env$baseline_method),
       value_BC_interpolated = correct_baseline(.data$value_interpolated, .data$BL_interpolated,
                                                .env$baseline_method),
       baseline_method = .env$baseline_method) |>
     dplyr::ungroup()
-  epochs <- unique(data[c(grp_epoch, "epoch_contains_outlier", "epoch_contains_outlier_interpolated",
+  epochs <- unique(data[c(grp_epoch, ivs, "epoch_contains_outlier", "epoch_contains_outlier_interpolated",
                           "BL", "BL_interpolated")])
   report_emg(show_progress, "  Contaminated epochs before/after interpolation: ",
              sum(epochs$epoch_contains_outlier), "/", sum(epochs$epoch_contains_outlier_interpolated),
              " of ", n_epochs, ".")
+  if (show_progress) {
+    report_exclusion(epochs, grp_exclusion, epochs$epoch_contains_outlier_interpolated,
+                     "Input epochs excluded after interpolation")
+  }
   if (baseline_method != "none") {
     invalid <- !is.finite(epochs$BL) | !is.finite(epochs$BL_interpolated)
     if (baseline_method == "division") invalid <- invalid | epochs$BL == 0 | epochs$BL_interpolated == 0
@@ -179,7 +190,7 @@ process_emg_data <- function(df, ivs, dv = c("rms_value", "mav_value"),
     data <- data |>
       dplyr::left_join(params, by = grp_subject) |>
       dplyr::mutate(value_clean_std = standardize_emg(.data$value_clean_std,
-        .data$value_mean_clean_MEAN, .data$value_mean_clean_SD, .env$std_method))
+                                                      .data$value_mean_clean_MEAN, .data$value_mean_clean_SD, .env$std_method))
   } else if (std_method %in% c("scale by epoch", "zscore by epoch")) {
     # Across epochs at each time bin, not across bins within each epoch.
     data <- data |>
@@ -187,18 +198,22 @@ process_emg_data <- function(df, ivs, dv = c("rms_value", "mav_value"),
       dplyr::mutate(value_clean_SD = stats::sd(.data$value_clean_std, na.rm = TRUE),
                     value_clean_MEAN = mean(.data$value_clean_std, na.rm = TRUE),
                     value_clean_std = standardize_emg(.data$value_clean_std,
-                      .data$value_clean_MEAN, .data$value_clean_SD, .env$std_method)) |>
+                                                      .data$value_clean_MEAN, .data$value_clean_SD, .env$std_method)) |>
       dplyr::ungroup()
     params <- unique(data[c(grp_bin, "value_clean_SD")])
     warn_invalid_sd(params$value_clean_SD, "subject/channel/bin")
   }
   # Keep rejected values NA even when the scaling parameters are undefined.
   data <- dplyr::mutate(data,
-    value_clean_std = dplyr::if_else(.data$epoch_contains_outlier_interpolated, NA_real_,
-                                     .data$value_clean_std),
-    dv = .env$dv, std_method = .env$std_method)
+                        value_clean_std = dplyr::if_else(.data$epoch_contains_outlier_interpolated, NA_real_,
+                                                         .data$value_clean_std),
+                        dv = .env$dv, std_method = .env$std_method)
   report_emg(show_progress, "Finished: ", nrow(data), " rows; ",
              sum(is.finite(data$value_clean_std)), " finite clean values.")
+  if (show_progress) {
+    report_exclusion(data, grp_exclusion, !is.finite(data$value_clean_std),
+                     "Unusable analysis bins")
+  }
   data
 }
 
@@ -226,4 +241,23 @@ warn_invalid_sd <- function(sd, grouping) {
   invalid <- !is.finite(sd) | sd == 0
   if (any(invalid)) warning(sum(invalid), " ", grouping,
                             " group(s) have an undefined or zero standard deviation.", call. = FALSE)
+}
+
+# Summarize exclusion without weighting groups by their number of epochs or bins.
+exclusion_percentages <- function(data, groups, excluded) {
+  grouped <- dplyr::group_by(data, dplyr::across(dplyr::all_of(groups)), .drop = TRUE)
+  group_pct <- vapply(dplyr::group_rows(grouped), function(i) 100 * mean(excluded[i]),
+                      numeric(1))
+  c(overall = 100 * mean(excluded), mean = mean(group_pct),
+    min = min(group_pct), max = max(group_pct))
+}
+
+report_exclusion <- function(data, groups, excluded, label) {
+  pct <- exclusion_percentages(data, groups, excluded)
+  message(sprintf(paste0("  %s:\n",
+                         "    Overall: %.1f%% (%d/%d)\n",
+                         "    Mean across groups: %.1f%%\n",
+                         "    Range across groups: %.1f%% to %.1f%%"),
+                  label, pct[["overall"]], sum(excluded), length(excluded),
+                  pct[["mean"]], pct[["min"]], pct[["max"]]))
 }
