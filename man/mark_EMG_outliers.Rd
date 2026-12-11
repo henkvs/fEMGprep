@@ -1,9 +1,9 @@
 % Help page synchronized manually with roxygen comments in R/mark_outliers.R.
-\name{mark_EMG_outliers}
-\alias{mark_EMG_outliers}
+\name{mark_emg_outliers}
+\alias{mark_emg_outliers}
 \title{Mark outlier bins in facial EMG data}
 \usage{
-mark_EMG_outliers(df, ivs = "condition", value_col = "rms_value",
+mark_emg_outliers(df, ivs = "condition", value_col = "rms_value",
                               z_thresholds = c(3.5, 3.5, 3.5, 3.5),
                               diagnostic_mode = FALSE, filter = NULL,
                               show_progress = TRUE,
@@ -56,11 +56,11 @@ Berger, A., Mitschke, V., Dignath, D., Eder, A., & van Steenbergen,
   signals in the service of adaptive cognitive control. Psychophysiology, 57, e13524.
 }
 \seealso{
-\code{\link{process_emg_data}()}
+\code{\link{process_emg}()}
 }
 \examples{
 df <- expand.grid(Subject = 1, channel = "corrugator", epoch_1based = 1:4,
                   bin_index_1based = 1:5, condition = "A")
 df$rms_value <- sqrt(seq_len(nrow(df)))
-mark_EMG_outliers(df, show_progress = FALSE)
+mark_emg_outliers(df, show_progress = FALSE)
 }

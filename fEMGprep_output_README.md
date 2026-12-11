@@ -32,13 +32,13 @@ df <- expand.grid(Subject = 1:2, channel = "corrugator", epoch_1based = 1:12,
 df$condition <- ifelse(df$epoch_1based <= 6, "A", "B")
 df$rms_value <- runif(nrow(df), 1, 5)
 
-out <- process_emg_data(df, ivs = "condition", dv = "rms_value",
+out <- process_emg(df, ivs = "condition", dv = "rms_value",
                         binrange_outlierdetection = 3:20, binrange_baseline = 3,
                         binrange_std = 4:13, std_method = "scale by pooled")
 head(out)
 ```
 
-`mark_EMG_outliers()` can also be used independently to obtain the four
+`mark_emg_outliers()` can also be used independently to obtain the four
 z-scores and outlier flags without baseline correction or standardization.
 
 ## Processing decisions
@@ -64,7 +64,7 @@ observed subject/channel/condition combinations (all `ivs`). Bins outside
 `binrange_std` and absent rows are not counted as unusable analysis bins.
 
 Use `show_progress = FALSE` to suppress processing messages. Warnings and errors
-remain visible. See `?process_emg_data` and `?mark_EMG_outliers` for details.
+remain visible. See `?process_emg` and `?mark_emg_outliers` for details.
 
 ## Understanding the output
 
@@ -177,7 +177,7 @@ example_df <- data.frame(
 
 # Use simplified thresholds to isolate the four scenarios.
 # A missing comparison remains unknown even with an Inf threshold.
-example_out <- process_emg_data(
+example_out <- process_emg(
   example_df, ivs = "condition", binrange_outlierdetection = 1:8,
   z_thresholds = c(1.4, Inf, Inf, Inf), binrange_baseline = 4,
   binrange_std = 1:8, std_method = "none", show_progress = FALSE)

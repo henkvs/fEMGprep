@@ -15,7 +15,7 @@ expect_error <- function(expr, text) {
 }
 
 # Outlier detection ----
-marked <- mark_EMG_outliers(df, filter = "bin_index_1based %in% 2:6", show_progress = FALSE)
+marked <- mark_emg_outliers(df, filter = "bin_index_1based %in% 2:6", show_progress = FALSE)
 stopifnot(identical(df, original), identical(marked$rms_value, df$rms_value),
           all(is.na(marked$is_outlier[df$bin_index_1based == 1])))
 sel <- which(df$Subject == 1 & df$epoch_1based == 1 & df$bin_index_1based >= 2)
@@ -25,12 +25,12 @@ stopifnot(isTRUE(all.equal(marked$RMSz1[sel], as.numeric(scale(ref)))),
           isTRUE(all.equal(marked$RMSz2[sel], as.numeric(scale(c(NA_real_, diff(ref)))))))
 sel <- which(df$Subject == 1 & df$condition == "A" & df$bin_index_1based == 3)
 stopifnot(isTRUE(all.equal(marked$RMSz3[sel], as.numeric(scale(df$rms_value[sel])))))
-empty <- suppressWarnings(mark_EMG_outliers(df, filter = "FALSE", show_progress = FALSE))
+empty <- suppressWarnings(mark_emg_outliers(df, filter = "FALSE", show_progress = FALSE))
 stopifnot(nrow(empty) == nrow(df), all(is.na(empty$is_outlier)))
 
 # Pipeline and numerical references ----
 run <- function(method = "none", baseline = "subtraction", data = df, ...) {
-  process_emg_data(data, ivs = "condition", binrange_outlierdetection = 1:6,
+  process_emg(data, ivs = "condition", binrange_outlierdetection = 1:6,
                    binrange_std = 2:6, binrange_baseline = 1, z_thresholds = rep(Inf, 4),
                    baseline_method = baseline, std_method = method, show_progress = FALSE, ...)
 }
@@ -62,13 +62,13 @@ stopifnot(isTRUE(all.equal(run(baseline = "division")$value_clean_std, raw$rms_v
           isTRUE(all.equal(run(baseline = "none")$value_clean_std, raw$rms_value)))
 
 # Validation ----
-expect_error(mark_EMG_outliers(df[, setdiff(names(df), "Subject")]), "Missing required columns")
-expect_error(mark_EMG_outliers(rbind(df, df[1, ])), "Duplicate Subject/channel/epoch/bin")
+expect_error(mark_emg_outliers(df[, setdiff(names(df), "Subject")]), "Missing required columns")
+expect_error(mark_emg_outliers(rbind(df, df[1, ])), "Duplicate Subject/channel/epoch/bin")
 bad <- df; bad$condition[1] <- "other"
-expect_error(mark_EMG_outliers(bad), "multiple condition combinations")
-expect_error(mark_EMG_outliers(df, z_thresholds = c(1, 2)), "four nonnegative")
-expect_error(mark_EMG_outliers(df, show_progress = NA), "TRUE or FALSE")
-expect_error(process_emg_data(df, ivs = "condition", binrange_std = 100,
+expect_error(mark_emg_outliers(bad), "multiple condition combinations")
+expect_error(mark_emg_outliers(df, z_thresholds = c(1, 2)), "four nonnegative")
+expect_error(mark_emg_outliers(df, show_progress = NA), "TRUE or FALSE")
+expect_error(process_emg(df, ivs = "condition", binrange_std = 100,
                               binrange_outlierdetection = 1:6), "does not select any observed bins")
 
 # Reprocessing does not retain statistics from inactive methods ----

@@ -14,14 +14,14 @@ restore_names <- function(x) {
   names(x)[match(names(custom), names(x))] <- names(df)
   x
 }
-a <- mark_EMG_outliers(df, filter = "bin_index_1based %in% 3:20", show_progress = FALSE)
-b <- do.call(mark_EMG_outliers, c(list(df = custom, ivs = "stimulus", value_col = "amplitude",
+a <- mark_emg_outliers(df, filter = "bin_index_1based %in% 3:20", show_progress = FALSE)
+b <- do.call(mark_emg_outliers, c(list(df = custom, ivs = "stimulus", value_col = "amplitude",
              filter = "`time bin` %in% 3:20", show_progress = FALSE), ids))
 stopifnot(isTRUE(all.equal(a, restore_names(b))))
 for (method in c("none", "scale by pooled", "zscore by pooled", "scale by epoch", "zscore by epoch")) {
   args <- list(std_method = method, z_thresholds = rep(Inf, 4), show_progress = FALSE)
-  a <- do.call(process_emg_data, c(list(df = df, ivs = "condition"), args))
-  b <- do.call(process_emg_data, c(list(df = custom, ivs = "stimulus", dv = "amplitude"), ids, args))
+  a <- do.call(process_emg, c(list(df = df, ivs = "condition"), args))
+  b <- do.call(process_emg, c(list(df = custom, ivs = "stimulus", dv = "amplitude"), ids, args))
   stopifnot(all(b$dv == "amplitude"))
   b$dv <- "rms_value"
   stopifnot(isTRUE(all.equal(a, restore_names(b))))
