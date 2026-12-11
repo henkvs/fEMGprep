@@ -28,18 +28,24 @@ be constant within an epoch. Specify condition columns with `ivs` (or use
 `character(0)` to pool conditions). EMG values must be numeric; missing values
 are permitted.
 
-```r
+``` r
 library(fEMGprep)
 set.seed(42)
-df <- expand.grid(Subject = 1:2, channel = "corrugator", epoch_1based = 1:12,
+df <- expand.grid(Subject = 1:20, channel = "corrugator", epoch_1based = 1:50,
                   bin_index_1based = 1:20)
-df$condition <- ifelse(df$epoch_1based <= 6, "A", "B")
-df$rms_value <- runif(nrow(df), 1, 5)
+df$condition <- ifelse(df$epoch_1based <= 26, "A", "B")
+df$rms_value <- runif(nrow(df), 1, 20)
+
+# Add a smooth corrugator response in condition B
+df$rms_value <- df$rms_value + 
+  ifelse(df$condition == "B", 1.5 * exp(-0.5 * ((df$bin_index_1based - 9) / 2)^2), 0)
 
 out <- process_emg_data(df, ivs = "condition", dv = "rms_value",
                         binrange_outlierdetection = 3:20, binrange_baseline = 3,
                         binrange_std = 4:13, std_method = "scale by pooled")
 head(out)
+
+plot_emg(out)
 ```
 
 `mark_EMG_outliers()` can also be used independently to obtain the four

@@ -1,0 +1,23 @@
+url: https://henkvs.github.io/fEMGprep/
+
+template:
+  bootstrap: 5
+  bootswatch: flatly
+  light-switch: true
+
+navbar:
+  structure:
+    left: [home, reference, articles, news]
+    right: [search, github]
+
+reference:
+- title: EMG preprocessing
+  desc: Functions for cleaning and preprocessing facial EMG data.
+  contents:
+  - process_emg_data
+  - mark_EMG_outliers
+
+- title: Visualization
+  desc: Functions for visualizing facial EMG data.
+  contents:
+  - plot_emg
