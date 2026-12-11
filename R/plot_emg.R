@@ -4,6 +4,9 @@
 #' bin, then plots participant-weighted means and standard errors. Optionally
 #' computes all pairwise within-subject condition differences before averaging.
 #'
+#' @param subject_col Character string naming the subject column (default `Subject`).
+#' @param channel_col Character string naming the channel column (default `channel`).
+#' @param bin_col Character string naming the bin column (default `bin_index_1based`).
 #' @param data A data frame returned by `process_emg_data()`, with columns
 #'   `Subject`, `channel`, `bin_index_1based`, and the specified condition and
 #'   value columns. Each row should represent one epoch within a group.
@@ -53,25 +56,28 @@ plot_emg <- function(data, condition = "condition", dv = "value_clean_std",
                      within_subject = FALSE, min_epochs = 15, baseline_bins = NULL,
                      show_individual = FALSE, condition_order = NULL,
                      scales = c("free_y", "fixed", "free_x", "free"),
-                     error = c("se", "ci", "none")) {
+                     error = c("se", "ci", "none"),
+                             subject_col = "Subject", channel_col = "channel", bin_col = "bin_index_1based") {
   scales <- match.arg(scales)
   error <- match.arg(error)
   if (!is.data.frame(data) || nrow(data) == 0L) stop("`data` must be a non-empty data frame.")
-  for (arg in list(condition = condition, dv = dv)) {
+  for (arg in list(condition = condition, dv = dv, subject_col = subject_col,
+                   channel_col = channel_col, bin_col = bin_col)) {
     if (!is.character(arg) || length(arg) != 1L || is.na(arg) || !nzchar(arg)) {
-      stop("`condition` and `dv` must be single column names.")
+      stop("Column arguments must be single column names.")
     }
   }
-  required <- c("Subject", "channel", "bin_index_1based", condition, dv)
+  required <- c(subject_col, channel_col, bin_col, condition, dv)
+  if (anyDuplicated(required)) stop("Column arguments must name distinct columns.")
   if (!all(required %in% names(data))) {
     stop("Missing columns: ", paste(setdiff(required, names(data)), collapse = ", "))
   }
   if (!is.numeric(data[[dv]])) stop("`dv` must name a numeric column.")
-  bins <- data$bin_index_1based
+  bins <- data[[bin_col]]
   if (!is.numeric(bins) || any(!is.finite(bins) | bins < 1 | bins != floor(bins))) {
-    stop("`bin_index_1based` must contain positive integer bin indices.")
+    stop("`", bin_col, "` must contain positive integer bin indices.")
   }
-  if (anyNA(data[c("Subject", "channel", condition)])) {
+  if (anyNA(data[c(subject_col, channel_col, condition)])) {
     stop("Participant, channel and condition identifiers cannot be missing.")
   }
   if (!is.numeric(min_epochs) || length(min_epochs) != 1L || !is.finite(min_epochs) ||
@@ -102,8 +108,8 @@ plot_emg <- function(data, condition = "condition", dv = "value_clean_std",
   bins <- seq(min(bins), max(bins))
 
   # Aggregate finite epoch values and retain groups below the threshold as NA.
-  individual <- data.frame(subject = data$Subject, channel = data$channel,
-                           bin = data$bin_index_1based,
+  individual <- data.frame(subject = data[[subject_col]], channel = data[[channel_col]],
+                           bin = data[[bin_col]],
                            condition = factor(data[[condition]], levels = condition_order),
                            value = data[[dv]])
   individual <- dplyr::group_by(individual, .data$subject, .data$channel,

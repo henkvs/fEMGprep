@@ -266,3 +266,23 @@ devtools::check()
 ```
 
 The regression tests in `tests/` are run by `R CMD check`.
+
+## Custom column names
+
+All three R functions accept column names as character strings. The original
+identifier names remain the defaults. Preprocessing preserves the supplied input
+column names; generated output columns retain their documented names.
+
+```r
+out <- process_emg_data(df_custom, ivs = "stimulus", dv = "amplitude",
+                        subject_col = "participant", channel_col = "muscle",
+                        epoch_col = "trial", bin_col = "time_bin")
+plots <- plot_emg(out, condition = "stimulus", subject_col = "participant",
+                  channel_col = "muscle", bin_col = "time_bin")
+```
+
+`mark_EMG_outliers()` accepts the same four identifier arguments and uses
+`value_col` for the amplitude column. Its optional `filter` expression refers
+to the actual input column names. Epoch and bin indices must still be positive
+integers. Plot summaries retain their internal `subject`, `channel`, `bin`,
+and `condition` naming conventions where applicable.

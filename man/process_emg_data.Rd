@@ -3,7 +3,7 @@
 \alias{process_emg_data}
 \title{Preprocess facial EMG data}
 \usage{
-process_emg_data(df, ivs, dv = c("rms_value", "mav_value"),
+process_emg_data(df, ivs, dv = "rms_value",
                              binrange_outlierdetection = 3:20,
                              z_thresholds = c(3.5, 3.5, 3.5, 3.5),
                              interpolation_method = c("isolated bins", "none"),
@@ -12,14 +12,21 @@ process_emg_data(df, ivs, dv = c("rms_value", "mav_value"),
                              binrange_baseline = 3,
                              std_method = c("scale by pooled", "none", "zscore by pooled",
                                             "scale by epoch", "zscore by epoch"),
-                             binrange_std = 4:13, diagnostic_mode = FALSE, show_progress = TRUE)
+                             binrange_std = 4:13, diagnostic_mode = FALSE, show_progress = TRUE,
+  subject_col = "Subject", channel_col = "channel",
+                             epoch_col = "epoch_1based", bin_col = "bin_index_1based")
 }
 \arguments{
+\item{subject_col}{Character string naming the subject column (default \code{Subject}).}
+\item{channel_col}{Character string naming the channel column (default \code{channel}).}
+\item{epoch_col}{Character string naming the epoch column (default \code{epoch_1based}).}
+\item{bin_col}{Character string naming the bin column (default \code{bin_index_1based}).}
+
 \item{df}{A nonempty data frame with \code{Subject}, \code{channel}, \code{epoch_1based}, \code{bin_index_1based}, the condition columns in \code{ivs}, and a numeric EMG column. Epoch and bin indices must be positive integers. Within each subject and channel, an epoch must belong to one condition combination and each bin must occur at most once. Grouping identifiers must not be missing.}
 
 \item{ivs}{Character vector of condition column names. Use \code{character(0)} to pool across conditions.}
 
-\item{dv}{Name of the EMG column to process: \code{"rms_value"} (default) or \code{"mav_value"}.}
+\item{dv}{Name of any numeric EMG column to process (default \code{"rms_value"}).}
 
 \item{binrange_outlierdetection}{Positive integer bins used to compute z-scores.}
 

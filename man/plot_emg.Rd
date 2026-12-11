@@ -9,9 +9,14 @@ plot_emg(
   show_individual = FALSE, condition_order = NULL,
   scales = c("free_y", "fixed", "free_x", "free"),
   error = c("se", "ci", "none")
-)
+,
+  subject_col = "Subject", channel_col = "channel", bin_col = "bin_index_1based")
 }
 \arguments{
+\item{subject_col}{Character string naming the subject column (default \code{Subject}).}
+\item{channel_col}{Character string naming the channel column (default \code{channel}).}
+\item{bin_col}{Character string naming the bin column (default \code{bin_index_1based}).}
+
 \item{data}{A data frame returned by \code{process_emg_data()}, with columns
 \code{Subject}, \code{channel}, \code{bin_index_1based}, and the specified
 condition and value columns. Each row should represent one epoch within a group.}

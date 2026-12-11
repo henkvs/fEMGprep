@@ -3,6 +3,10 @@
 #' Computes four z-scores and flags a bin when any absolute z-score exceeds
 #' its corresponding threshold.
 #'
+#' @param subject_col Character string naming the subject column (default `Subject`).
+#' @param channel_col Character string naming the channel column (default `channel`).
+#' @param epoch_col Character string naming the epoch column (default `epoch_1based`).
+#' @param bin_col Character string naming the bin column (default `bin_index_1based`).
 #' @param df A nonempty data frame with `Subject`, `channel`, `epoch_1based`,
 #'   `bin_index_1based`, the condition columns in `ivs`, and a numeric EMG column.
 #'   Epoch and bin indices must be positive integers. Within each subject and
@@ -50,14 +54,16 @@
 mark_EMG_outliers <- function(df, ivs = "condition", value_col = "rms_value",
                               z_thresholds = c(3.5, 3.5, 3.5, 3.5),
                               diagnostic_mode = FALSE, filter = NULL,
-                              show_progress = TRUE) {
+                              show_progress = TRUE,
+                             subject_col = "Subject", channel_col = "channel",
+                             epoch_col = "epoch_1based", bin_col = "bin_index_1based") {
   # Validate input ----
-  validate_emg_data(df, ivs, value_col)
+  validate_emg_data(df, ivs, value_col, subject_col, channel_col, epoch_col, bin_col)
   validate_outlier_args(z_thresholds, diagnostic_mode, show_progress)
   out_cols <- c("RMSz1", "RMSz2", "RMSz3", "RMSz4", "is_outlier")
-  grp_epoch <- c("Subject", "channel", ivs, "epoch_1based")
-  grp_bin <- c("Subject", "channel", ivs, "bin_index_1based")
-  keys <- c(grp_epoch, "bin_index_1based")
+  grp_epoch <- c(subject_col, channel_col, ivs, epoch_col)
+  grp_bin <- c(subject_col, channel_col, ivs, bin_col)
+  keys <- c(grp_epoch, bin_col)
 
   # Select rows without losing their original positions ----
   if (!is.null(filter)) {
@@ -80,7 +86,7 @@ mark_EMG_outliers <- function(df, ivs = "condition", value_col = "rms_value",
   # Within-epoch z-scores ----
   if (nrow(DT)) {
     report_emg(show_progress, "  Computing within-epoch value and derivative z-scores.")
-    data.table::setorderv(DT, c(grp_epoch, "bin_index_1based"), na.last = TRUE)
+    data.table::setorderv(DT, c(grp_epoch, bin_col), na.last = TRUE)
     DT[, c("RMSz1", "deriv_rms", "RMSz2") := {
       d <- .value - data.table::shift(.value)
       list(emg_zscore(.value), d, emg_zscore(d))
@@ -146,13 +152,19 @@ emg_output_cols <- function() {
     "deriv_rms", "z_thresholds", "grp_epoch", "grp_bin", "keys", "idx")
 }
 
-validate_emg_data <- function(df, ivs, value_col) {
+validate_emg_data <- function(df, ivs, value_col, subject_col = "Subject",
+                              channel_col = "channel", epoch_col = "epoch_1based",
+                              bin_col = "bin_index_1based") {
   if (!is.data.frame(df) || !nrow(df)) stop("df must be a nonempty data frame.", call. = FALSE)
   if (anyNA(names(df)) || any(!nzchar(names(df))) || anyDuplicated(names(df))) {
     stop("df must have unique, nonempty column names.", call. = FALSE)
   }
   check_string(value_col, "EMG value column")
-  id_cols <- c("Subject", "channel", "epoch_1based", "bin_index_1based")
+  id_cols <- c(subject_col, channel_col, epoch_col, bin_col)
+  for (arg in list(subject_col, channel_col, epoch_col, bin_col)) check_string(arg, "Identifier column")
+  if (anyDuplicated(id_cols) || any(id_cols %in% emg_output_cols())) {
+    stop("Identifier columns must be distinct and not reserved output names.", call. = FALSE)
+  }
   if (!is.character(ivs) || anyNA(ivs) || any(!nzchar(ivs)) || anyDuplicated(ivs)) {
     stop("ivs must be a character vector of unique column names.", call. = FALSE)
   }
@@ -170,19 +182,19 @@ validate_emg_data <- function(df, ivs, value_col) {
                                         !anyNA(x), logical(1))]
   if (length(invalid)) stop("Invalid or missing grouping identifiers in: ",
                             paste(invalid, collapse = ", "), call. = FALSE)
-  check_bins(data$epoch_1based, "epoch_1based")
-  check_bins(data$bin_index_1based, "bin_index_1based")
+  check_bins(data[[epoch_col]], epoch_col)
+  check_bins(data[[bin_col]], bin_col)
   value <- data[[value_col]]
   if (!is.numeric(value) || !is.null(dim(value)) || any(is.infinite(value))) {
     stop("The EMG column '", value_col, "' must be numeric without infinite values.", call. = FALSE)
   }
 
   # Baseline correction assumes conditions do not vary within an epoch.
-  epoch_cols <- c("Subject", "channel", "epoch_1based")
+  epoch_cols <- c(subject_col, channel_col, epoch_col)
   epoch_conditions <- unique(data[c(epoch_cols, ivs)])
   if (anyDuplicated(epoch_conditions[epoch_cols])) {
     stop("An epoch belongs to multiple condition combinations within a subject/channel. ",
-         "Use a unique epoch_1based identifier across conditions.", call. = FALSE)
+         "Use a unique epoch identifier across conditions.", call. = FALSE)
   }
   if (anyDuplicated(data[id_cols])) {
     stop("Duplicate Subject/channel/epoch/bin combinations detected.", call. = FALSE)

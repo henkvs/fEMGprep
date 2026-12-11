@@ -4,7 +4,11 @@
 #' epochs, apply baseline correction, and standardize clean EMG values.
 #'
 #' @inheritParams mark_EMG_outliers
-#' @param dv Name of the EMG column to process: `"rms_value"` (default) or `"mav_value"`.
+#' @param subject_col Character string naming the subject column (default `Subject`).
+#' @param channel_col Character string naming the channel column (default `channel`).
+#' @param epoch_col Character string naming the epoch column (default `epoch_1based`).
+#' @param bin_col Character string naming the bin column (default `bin_index_1based`).
+#' @param dv Name of any numeric EMG column to process (default `"rms_value"`).
 #' @param binrange_outlierdetection Positive integer bins used to compute z-scores.
 #' @param interpolation_method `"isolated bins"` (default) replaces an outlier
 #'   flanked by two non-outlier rows in the same epoch with their mean;
@@ -58,7 +62,7 @@
 #'                   bin_index_1based = 1:20, condition = "A")
 #' df$rms_value <- sqrt(seq_len(nrow(df)))
 #' out <- process_emg_data(df, ivs = "condition", show_progress = FALSE)
-process_emg_data <- function(df, ivs, dv = c("rms_value", "mav_value"),
+process_emg_data <- function(df, ivs, dv = "rms_value",
                              binrange_outlierdetection = 3:20,
                              z_thresholds = c(3.5, 3.5, 3.5, 3.5),
                              interpolation_method = c("isolated bins", "none"),
@@ -67,20 +71,22 @@ process_emg_data <- function(df, ivs, dv = c("rms_value", "mav_value"),
                              binrange_baseline = 3,
                              std_method = c("scale by pooled", "none", "zscore by pooled",
                                             "scale by epoch", "zscore by epoch"),
-                             binrange_std = 4:13, diagnostic_mode = FALSE, show_progress = TRUE) {
+                             binrange_std = 4:13, diagnostic_mode = FALSE, show_progress = TRUE,
+                             subject_col = "Subject", channel_col = "channel",
+                             epoch_col = "epoch_1based", bin_col = "bin_index_1based") {
   # Validate input ----
-  dv <- match.arg(dv)
+  check_string(dv, "dv")
   interpolation_method <- match.arg(interpolation_method)
   baseline_method <- match.arg(baseline_method)
   std_method <- match.arg(std_method)
-  validate_emg_data(df, ivs, dv)
+  validate_emg_data(df, ivs, dv, subject_col, channel_col, epoch_col, bin_col)
   validate_outlier_args(z_thresholds, diagnostic_mode, show_progress)
   check_bins(binrange_outlierdetection, "binrange_outlierdetection")
   check_bins(binrange_excludeoutlier, "binrange_excludeoutlier", allow_empty = TRUE)
   check_bins(binrange_baseline, "binrange_baseline", allow_empty = baseline_method == "none")
   check_bins(binrange_std, "binrange_std")
 
-  bins <- df[["bin_index_1based"]]
+  bins <- df[[bin_col]]
   check_bin_coverage(bins, binrange_outlierdetection, "binrange_outlierdetection", required = TRUE)
   check_bin_coverage(bins, binrange_std, "binrange_std", required = TRUE)
   check_bin_coverage(bins, binrange_excludeoutlier, "binrange_excludeoutlier")
@@ -90,11 +96,11 @@ process_emg_data <- function(df, ivs, dv = c("rms_value", "mav_value"),
             call. = FALSE)
   }
 
-  grp_subject <- c("Subject", "channel")
-  grp_epoch <- c(grp_subject, "epoch_1based")
+  grp_subject <- c(subject_col, channel_col)
+  grp_epoch <- c(grp_subject, epoch_col)
   grp_exclusion <- c(grp_subject, ivs)
-  grp_interp <- c(grp_subject, ivs, "epoch_1based")
-  grp_bin <- c(grp_subject, "bin_index_1based")
+  grp_interp <- c(grp_subject, ivs, epoch_col)
+  grp_bin <- c(grp_subject, bin_col)
   grp_avg <- c(grp_bin, ivs)
   data <- tibble::as_tibble(df)
   # Clear stale method-specific statistics when reprocessing earlier output.
@@ -105,17 +111,18 @@ process_emg_data <- function(df, ivs, dv = c("rms_value", "mav_value"),
 
   # Detect outliers ----
   report_emg(show_progress, "[1/5] Detecting outliers.")
-  filter_outliers <- sprintf("bin_index_1based %%in%% c(%s)",
+  filter_outliers <- sprintf(".data[[%s]] %%in%% c(%s)", encodeString(bin_col, quote = '"'),
                              paste(binrange_outlierdetection, collapse = ","))
   data <- mark_EMG_outliers(data, ivs = ivs, value_col = dv, z_thresholds = z_thresholds,
                             filter = filter_outliers, diagnostic_mode = diagnostic_mode,
-                            show_progress = show_progress)
+                            show_progress = show_progress, subject_col = subject_col,
+                            channel_col = channel_col, epoch_col = epoch_col, bin_col = bin_col)
 
   # Interpolate isolated outlier bins ----
   report_emg(show_progress, "[2/5] Interpolation: ", interpolation_method, ".")
   data <- data |>
     dplyr::group_by(dplyr::across(dplyr::all_of(grp_interp))) |>
-    dplyr::arrange(.data$bin_index_1based, .by_group = TRUE) |>
+    dplyr::arrange(.data[[bin_col]], .by_group = TRUE) |>
     dplyr::mutate(
       dvvalue = .data[[dv]], interpolation_method = .env$interpolation_method,
       prev_outlier = dplyr::lag(.data$is_outlier), next_outlier = dplyr::lead(.data$is_outlier),
@@ -138,12 +145,12 @@ process_emg_data <- function(df, ivs, dv = c("rms_value", "mav_value"),
   data <- data |>
     dplyr::group_by(dplyr::across(dplyr::all_of(grp_epoch))) |>
     dplyr::mutate(
-      epoch_contains_outlier = any(.data$is_outlier[.data$bin_index_1based %in%
+      epoch_contains_outlier = any(.data$is_outlier[.data[[bin_col]] %in%
                                                       .env$binrange_excludeoutlier], na.rm = TRUE),
       epoch_contains_outlier_interpolated = any(.data$is_outlier_interpolated[
-        .data$bin_index_1based %in% .env$binrange_excludeoutlier], na.rm = TRUE),
-      BL = mean(.data$dvvalue[.data$bin_index_1based %in% .env$binrange_baseline], na.rm = TRUE),
-      BL_interpolated = mean(.data$value_interpolated[.data$bin_index_1based %in%
+        .data[[bin_col]] %in% .env$binrange_excludeoutlier], na.rm = TRUE),
+      BL = mean(.data$dvvalue[.data[[bin_col]] %in% .env$binrange_baseline], na.rm = TRUE),
+      BL_interpolated = mean(.data$value_interpolated[.data[[bin_col]] %in%
                                                         .env$binrange_baseline], na.rm = TRUE),
       BC = correct_baseline(.data$dvvalue, .data$BL, .env$baseline_method),
       value_BC_interpolated = correct_baseline(.data$value_interpolated, .data$BL_interpolated,
@@ -169,7 +176,7 @@ process_emg_data <- function(df, ivs, dv = c("rms_value", "mav_value"),
   # Select analysis bins and mask contaminated epochs ----
   report_emg(show_progress, "[4/5] Selecting analysis bins and masking contaminated epochs.")
   data <- data |>
-    dplyr::filter(.data$bin_index_1based %in% .env$binrange_std) |>
+    dplyr::filter(.data[[bin_col]] %in% .env$binrange_std) |>
     dplyr::mutate(value_clean_std = dplyr::if_else(.data$epoch_contains_outlier_interpolated,
                                                    NA_real_, as.numeric(.data$value_BC_interpolated)))
   report_emg(show_progress, "  Retained bins: ", nrow(data), "; bins from contaminated epochs: ",
