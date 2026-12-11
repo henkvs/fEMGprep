@@ -1,0 +1,9 @@
+pandoc: 3.8.3
+pkgdown: 2.2.1
+pkgdown_sha: ~
+articles:
+  complete_workflow: complete_workflow.html
+last_built: 2026-12-11T08:48Z
+urls:
+  reference: https://henkvs.github.io/fEMGprep/reference
+  article: https://henkvs.github.io/fEMGprep/articles
