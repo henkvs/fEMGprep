@@ -7,13 +7,13 @@
 ## Citation
 
 van Steenbergen H (2026). *fEMGprep: Facial Electromyography Data
-Preprocessing*. R package version 0.1.3,
+Preprocessing*. R package version 0.1.5,
 <https://henkvs.github.io/fEMGprep/>.
 
     @Manual{,
       title = {fEMGprep: Facial Electromyography Data Preprocessing},
       author = {Henk {van Steenbergen}},
       year = {2026},
-      note = {R package version 0.1.3},
+      note = {R package version 0.1.5},
       url = {https://henkvs.github.io/fEMGprep/},
     }

@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="index.html">fEMGprep</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.3</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.5</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -56,11 +56,11 @@
 <span><span class="va">df</span><span class="op">$</span><span class="va">condition</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/ifelse.html" class="external-link">ifelse</a></span><span class="op">(</span><span class="va">df</span><span class="op">$</span><span class="va">epoch_1based</span> <span class="op">&lt;=</span> <span class="fl">6</span>, <span class="st">"A"</span>, <span class="st">"B"</span><span class="op">)</span></span>
 <span><span class="va">df</span><span class="op">$</span><span class="va">rms_value</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/Uniform.html" class="external-link">runif</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/nrow.html" class="external-link">nrow</a></span><span class="op">(</span><span class="va">df</span><span class="op">)</span>, <span class="fl">1</span>, <span class="fl">5</span><span class="op">)</span></span>
 <span></span>
-<span><span class="va">out</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/process_emg_data.html">process_emg_data</a></span><span class="op">(</span><span class="va">df</span>, ivs <span class="op">=</span> <span class="st">"condition"</span>, dv <span class="op">=</span> <span class="st">"rms_value"</span>,</span>
+<span><span class="va">out</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/process_emg.html">process_emg</a></span><span class="op">(</span><span class="va">df</span>, ivs <span class="op">=</span> <span class="st">"condition"</span>, dv <span class="op">=</span> <span class="st">"rms_value"</span>,</span>
 <span>                        binrange_outlierdetection <span class="op">=</span> <span class="fl">3</span><span class="op">:</span><span class="fl">20</span>, binrange_baseline <span class="op">=</span> <span class="fl">3</span>,</span>
 <span>                        binrange_std <span class="op">=</span> <span class="fl">4</span><span class="op">:</span><span class="fl">13</span>, std_method <span class="op">=</span> <span class="st">"scale by pooled"</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="va">out</span><span class="op">)</span></span></code></pre></div>
-<p><code><a href="reference/mark_EMG_outliers.html">mark_EMG_outliers()</a></code> can also be used independently to obtain the four z-scores and outlier flags without baseline correction or standardization.</p>
+<p><code><a href="reference/mark_EMG_outliers.html">mark_emg_outliers()</a></code> can also be used independently to obtain the four z-scores and outlier flags without baseline correction or standardization.</p>
 </div>
 <div class="section level2">
 <h2 id="processing-decisions">Processing decisions<a class="anchor" aria-label="anchor" href="#processing-decisions"></a></h2>
@@ -70,7 +70,7 @@
 <li>Pooled standardization uses the distribution of condition/bin means within subject/channel. Epoch-based standardization uses the distribution across epochs at each subject/channel/bin, pooling conditions.</li>
 <li>The output retains only <code>binrange_std</code>. Contaminated epochs remain present, but their <code>value_clean_std</code> is missing. Zero or undefined standard deviations and invalid baselines produce warnings rather than silently changing the formulas.</li>
 </ul><p>The progress report includes the percentage of input epochs rejected after interpolation and the percentage of observed analysis bins with non-finite final values. Each is reported overall and as the unweighted mean and range across observed subject/channel/condition combinations (all <code>ivs</code>). Bins outside <code>binrange_std</code> and absent rows are not counted as unusable analysis bins.</p>
-<p>Use <code>show_progress = FALSE</code> to suppress processing messages. Warnings and errors remain visible. See <code><a href="reference/process_emg_data.html">?process_emg_data</a></code> and <code><a href="reference/mark_EMG_outliers.html">?mark_EMG_outliers</a></code> for details.</p>
+<p>Use <code>show_progress = FALSE</code> to suppress processing messages. Warnings and errors remain visible. See <code><a href="reference/process_emg.html">?process_emg</a></code> and <code><a href="reference/mark_EMG_outliers.html">?mark_emg_outliers</a></code> for details.</p>
 </div>
 <div class="section level2">
 <h2 id="understanding-the-output">Understanding the output<a class="anchor" aria-label="anchor" href="#understanding-the-output"></a></h2>
@@ -214,7 +214,7 @@
 <span></span>
 <span><span class="co"># Use simplified thresholds to isolate the four scenarios.</span></span>
 <span><span class="co"># A missing comparison remains unknown even with an Inf threshold.</span></span>
-<span><span class="va">example_out</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/process_emg_data.html">process_emg_data</a></span><span class="op">(</span></span>
+<span><span class="va">example_out</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/process_emg.html">process_emg</a></span><span class="op">(</span></span>
 <span>  <span class="va">example_df</span>, ivs <span class="op">=</span> <span class="st">"condition"</span>, binrange_outlierdetection <span class="op">=</span> <span class="fl">1</span><span class="op">:</span><span class="fl">8</span>,</span>
 <span>  z_thresholds <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1.4</span>, <span class="cn">Inf</span>, <span class="cn">Inf</span>, <span class="cn">Inf</span><span class="op">)</span>, binrange_baseline <span class="op">=</span> <span class="fl">4</span>,</span>
 <span>  binrange_std <span class="op">=</span> <span class="fl">1</span><span class="op">:</span><span class="fl">8</span>, std_method <span class="op">=</span> <span class="st">"none"</span>, show_progress <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span>

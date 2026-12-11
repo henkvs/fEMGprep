@@ -33,13 +33,13 @@ df <- expand.grid(Subject = 1:2, channel = "corrugator", epoch_1based = 1:12,
 df$condition <- ifelse(df$epoch_1based <= 6, "A", "B")
 df$rms_value <- runif(nrow(df), 1, 5)
 
-out <- process_emg_data(df, ivs = "condition", dv = "rms_value",
+out <- process_emg(df, ivs = "condition", dv = "rms_value",
                         binrange_outlierdetection = 3:20, binrange_baseline = 3,
                         binrange_std = 4:13, std_method = "scale by pooled")
 head(out)
 ```
 
-[`mark_EMG_outliers()`](https://henkvs.github.io/fEMGprep/reference/mark_EMG_outliers.md)
+[`mark_emg_outliers()`](https://henkvs.github.io/fEMGprep/reference/mark_EMG_outliers.md)
 can also be used independently to obtain the four z-scores and outlier
 flags without baseline correction or standardization.
 
@@ -71,9 +71,9 @@ as unusable analysis bins.
 
 Use `show_progress = FALSE` to suppress processing messages. Warnings
 and errors remain visible. See
-[`?process_emg_data`](https://henkvs.github.io/fEMGprep/reference/process_emg_data.md)
+[`?process_emg`](https://henkvs.github.io/fEMGprep/reference/process_emg.md)
 and
-[`?mark_EMG_outliers`](https://henkvs.github.io/fEMGprep/reference/mark_EMG_outliers.md)
+[`?mark_emg_outliers`](https://henkvs.github.io/fEMGprep/reference/mark_EMG_outliers.md)
 for details.
 
 ## Understanding the output
@@ -239,7 +239,7 @@ example_df <- data.frame(
 
 # Use simplified thresholds to isolate the four scenarios.
 # A missing comparison remains unknown even with an Inf threshold.
-example_out <- process_emg_data(
+example_out <- process_emg(
   example_df, ivs = "condition", binrange_outlierdetection = 1:8,
   z_thresholds = c(1.4, Inf, Inf, Inf), binrange_baseline = 4,
   binrange_std = 1:8, std_method = "none", show_progress = FALSE)

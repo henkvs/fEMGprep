@@ -1,21 +1,29 @@
 # Changelog
 
+## fEMGprep 0.1.5
+
+- Renamed `process_emg_data()` to
+  [`process_emg()`](https://henkvs.github.io/fEMGprep/reference/process_emg.md)
+  and `mark_EMG_outliers()` to
+  [`mark_emg_outliers()`](https://henkvs.github.io/fEMGprep/reference/mark_EMG_outliers.md).
+  The old names are no longer exported.
+- No changes to preprocessing or outlier detection algorithms.
+
 ## fEMGprep 0.1.3
 
 - Added configurable subject, channel, epoch and bin column names to
   preprocessing and outlier detection, and subject, channel and bin
   names to plotting.
 - Allow any numeric input amplitude column through `dv` in
-  [`process_emg_data()`](https://henkvs.github.io/fEMGprep/reference/process_emg_data.md).
+  `process_emg_data()`.
 - Preserve original input names and existing generated output names.
 - Updated help pages and added regression tests for custom names.
 
 ## fEMGprep 0.1.0 (development cleanup)
 
 - Removed obsolete commented-out implementations. Fixed the
-  preprocessing call to use the exported
-  [`mark_EMG_outliers()`](https://henkvs.github.io/fEMGprep/reference/mark_EMG_outliers.md)
-  rather than a nonexistent fast alias.
+  preprocessing call to use the exported `mark_EMG_outliers()` rather
+  than a nonexistent fast alias.
 - Added explicit validation of required columns, IDs, condition nesting,
   duplicate epoch/bin keys, numeric values, bin ranges, thresholds, and
   logical arguments.

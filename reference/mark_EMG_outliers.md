@@ -6,7 +6,7 @@ its corresponding threshold.
 ## Usage
 
 ``` r
-mark_EMG_outliers(df, ivs = "condition", value_col = "rms_value",
+mark_emg_outliers(df, ivs = "condition", value_col = "rms_value",
                               z_thresholds = c(3.5, 3.5, 3.5, 3.5),
                               diagnostic_mode = FALSE, filter = NULL,
                               show_progress = TRUE,
@@ -100,7 +100,7 @@ Psychophysiology, 57, e13524.
 
 ## See also
 
-[`process_emg_data()`](https://henkvs.github.io/fEMGprep/reference/process_emg_data.md)
+[`process_emg()`](https://henkvs.github.io/fEMGprep/reference/process_emg.md)
 
 ## Examples
 
@@ -108,7 +108,7 @@ Psychophysiology, 57, e13524.
 df <- expand.grid(Subject = 1, channel = "corrugator", epoch_1based = 1:4,
                   bin_index_1based = 1:5, condition = "A")
 df$rms_value <- sqrt(seq_len(nrow(df)))
-mark_EMG_outliers(df, show_progress = FALSE)
+mark_emg_outliers(df, show_progress = FALSE)
 #>    Subject    channel epoch_1based bin_index_1based condition rms_value
 #> 1        1 corrugator            1                1         A  1.000000
 #> 2        1 corrugator            2                1         A  1.414214

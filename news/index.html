@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">fEMGprep</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.3</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.5</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -36,15 +36,20 @@
     </div>
 
     <div class="section level2">
+<h2 class="pkg-version" data-toc-text="0.1.5" id="femgprep-015">fEMGprep 0.1.5<a class="anchor" aria-label="anchor" href="#femgprep-015"></a></h2>
+<ul><li>Renamed <code>process_emg_data()</code> to <code><a href="../reference/process_emg.html">process_emg()</a></code> and <code>mark_EMG_outliers()</code> to <code><a href="../reference/mark_EMG_outliers.html">mark_emg_outliers()</a></code>. The old names are no longer exported.</li>
+<li>No changes to preprocessing or outlier detection algorithms.</li>
+</ul></div>
+    <div class="section level2">
 <h2 class="pkg-version" data-toc-text="0.1.3" id="femgprep-013">fEMGprep 0.1.3<a class="anchor" aria-label="anchor" href="#femgprep-013"></a></h2>
 <ul><li>Added configurable subject, channel, epoch and bin column names to preprocessing and outlier detection, and subject, channel and bin names to plotting.</li>
-<li>Allow any numeric input amplitude column through <code>dv</code> in <code><a href="../reference/process_emg_data.html">process_emg_data()</a></code>.</li>
+<li>Allow any numeric input amplitude column through <code>dv</code> in <code>process_emg_data()</code>.</li>
 <li>Preserve original input names and existing generated output names.</li>
 <li>Updated help pages and added regression tests for custom names.</li>
 </ul></div>
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="0.1.0" id="femgprep-010-development-cleanup">fEMGprep 0.1.0 (development cleanup)<a class="anchor" aria-label="anchor" href="#femgprep-010-development-cleanup"></a></h2>
-<ul><li>Removed obsolete commented-out implementations. Fixed the preprocessing call to use the exported <code><a href="../reference/mark_EMG_outliers.html">mark_EMG_outliers()</a></code> rather than a nonexistent fast alias.</li>
+<ul><li>Removed obsolete commented-out implementations. Fixed the preprocessing call to use the exported <code>mark_EMG_outliers()</code> rather than a nonexistent fast alias.</li>
 <li>Added explicit validation of required columns, IDs, condition nesting, duplicate epoch/bin keys, numeric values, bin ranges, thresholds, and logical arguments.</li>
 <li>Kept the outlier algorithm in data.table; expressed the preprocessing steps in dplyr for readability. No speed improvements were targeted.</li>
 <li>Replaced progress bars with stage messages, counts, and warnings for undefined baselines and standardization parameters. The formulas and default methods are intended to remain unchanged; invalid arithmetic is not silently repaired.</li>

@@ -35,7 +35,7 @@ plot_emg(
 - data:
 
   A data frame returned by
-  [`process_emg_data()`](https://henkvs.github.io/fEMGprep/reference/process_emg_data.md),
+  [`process_emg()`](https://henkvs.github.io/fEMGprep/reference/process_emg.md),
   with columns `Subject`, `channel`, `bin_index_1based`, and the
   specified condition and value columns. Each row should represent one
   epoch within a group.

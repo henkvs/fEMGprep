@@ -21,7 +21,7 @@
 
     <a class="navbar-brand me-2" href="index.html">fEMGprep</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.3</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.5</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -78,13 +78,13 @@
 <span><span class="va">df</span><span class="op">$</span><span class="va">rms_value</span> <span class="op">&lt;-</span> <span class="va">df</span><span class="op">$</span><span class="va">rms_value</span> <span class="op">+</span> </span>
 <span>  <span class="fu"><a href="https://rdrr.io/r/base/ifelse.html" class="external-link">ifelse</a></span><span class="op">(</span><span class="va">df</span><span class="op">$</span><span class="va">condition</span> <span class="op">==</span> <span class="st">"B"</span>, <span class="fl">1.5</span> <span class="op">*</span> <span class="fu"><a href="https://rdrr.io/r/base/Log.html" class="external-link">exp</a></span><span class="op">(</span><span class="op">-</span><span class="fl">0.5</span> <span class="op">*</span> <span class="op">(</span><span class="op">(</span><span class="va">df</span><span class="op">$</span><span class="va">bin_index_1based</span> <span class="op">-</span> <span class="fl">9</span><span class="op">)</span> <span class="op">/</span> <span class="fl">2</span><span class="op">)</span><span class="op">^</span><span class="fl">2</span><span class="op">)</span>, <span class="fl">0</span><span class="op">)</span></span>
 <span></span>
-<span><span class="va">out</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/process_emg_data.html">process_emg_data</a></span><span class="op">(</span><span class="va">df</span>, ivs <span class="op">=</span> <span class="st">"condition"</span>, dv <span class="op">=</span> <span class="st">"rms_value"</span>,</span>
+<span><span class="va">out</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/process_emg.html">process_emg</a></span><span class="op">(</span><span class="va">df</span>, ivs <span class="op">=</span> <span class="st">"condition"</span>, dv <span class="op">=</span> <span class="st">"rms_value"</span>,</span>
 <span>                        binrange_outlierdetection <span class="op">=</span> <span class="fl">3</span><span class="op">:</span><span class="fl">20</span>, binrange_baseline <span class="op">=</span> <span class="fl">3</span>,</span>
 <span>                        binrange_std <span class="op">=</span> <span class="fl">4</span><span class="op">:</span><span class="fl">13</span>, std_method <span class="op">=</span> <span class="st">"scale by pooled"</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="va">out</span><span class="op">)</span></span>
 <span></span>
 <span><span class="fu"><a href="reference/plot_emg.html">plot_emg</a></span><span class="op">(</span><span class="va">out</span><span class="op">)</span></span></code></pre></div>
-<p><code><a href="reference/mark_EMG_outliers.html">mark_EMG_outliers()</a></code> can also be used independently to obtain the four z-scores and outlier flags without baseline correction or standardization.</p>
+<p><code><a href="reference/mark_EMG_outliers.html">mark_emg_outliers()</a></code> can also be used independently to obtain the four z-scores and outlier flags without baseline correction or standardization.</p>
 </div>
 <div class="section level2">
 <h2 id="processing-decisions">Processing decisions<a class="anchor" aria-label="anchor" href="#processing-decisions"></a>
@@ -97,7 +97,7 @@
 <li>The output retains only <code>binrange_std</code>. Contaminated epochs remain present, but their <code>value_clean_std</code> is missing. Zero or undefined standard deviations and invalid baselines produce warnings rather than silently changing the formulas.</li>
 </ul>
 <p>The progress report includes the percentage of input epochs rejected after interpolation and the percentage of observed analysis bins with non-finite final values. Each is reported overall and as the unweighted mean and range across observed subject/channel/condition combinations (all <code>ivs</code>). Bins outside <code>binrange_std</code> and absent rows are not counted as unusable analysis bins.</p>
-<p>Use <code>show_progress = FALSE</code> to suppress processing messages. Warnings and errors remain visible. See <code><a href="reference/process_emg_data.html">?process_emg_data</a></code> and <code><a href="reference/mark_EMG_outliers.html">?mark_EMG_outliers</a></code> for details.</p>
+<p>Use <code>show_progress = FALSE</code> to suppress processing messages. Warnings and errors remain visible. See <code><a href="reference/process_emg.html">?process_emg</a></code> and <code><a href="reference/mark_EMG_outliers.html">?mark_emg_outliers</a></code> for details.</p>
 </div>
 <div class="section level2">
 <h2 id="understanding-the-output">Understanding the output<a class="anchor" aria-label="anchor" href="#understanding-the-output"></a>
@@ -390,7 +390,7 @@ Selected rows of the worked example, showing raw amplitude, original and post-in
 <span></span>
 <span><span class="co"># Use simplified thresholds to isolate the four scenarios.</span></span>
 <span><span class="co"># A missing comparison remains unknown even with an Inf threshold.</span></span>
-<span><span class="va">example_out</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/process_emg_data.html">process_emg_data</a></span><span class="op">(</span></span>
+<span><span class="va">example_out</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/process_emg.html">process_emg</a></span><span class="op">(</span></span>
 <span>  <span class="va">example_df</span>, ivs <span class="op">=</span> <span class="st">"condition"</span>, binrange_outlierdetection <span class="op">=</span> <span class="fl">1</span><span class="op">:</span><span class="fl">8</span>,</span>
 <span>  z_thresholds <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1.4</span>, <span class="cn">Inf</span>, <span class="cn">Inf</span>, <span class="cn">Inf</span><span class="op">)</span>, binrange_baseline <span class="op">=</span> <span class="fl">4</span>,</span>
 <span>  binrange_std <span class="op">=</span> <span class="fl">1</span><span class="op">:</span><span class="fl">8</span>, std_method <span class="op">=</span> <span class="st">"none"</span>, show_progress <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span>
@@ -422,12 +422,12 @@ Selected rows of the worked example, showing raw amplitude, original and post-in
 </h2>
 <p>All three R functions accept column names as character strings. The original identifier names remain the defaults. Preprocessing preserves the supplied input column names; generated output columns retain their documented names.</p>
 <div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">out</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/process_emg_data.html">process_emg_data</a></span><span class="op">(</span><span class="va">df_custom</span>, ivs <span class="op">=</span> <span class="st">"stimulus"</span>, dv <span class="op">=</span> <span class="st">"amplitude"</span>,</span>
+<code class="sourceCode R"><span><span class="va">out</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/process_emg.html">process_emg</a></span><span class="op">(</span><span class="va">df_custom</span>, ivs <span class="op">=</span> <span class="st">"stimulus"</span>, dv <span class="op">=</span> <span class="st">"amplitude"</span>,</span>
 <span>                        subject_col <span class="op">=</span> <span class="st">"participant"</span>, channel_col <span class="op">=</span> <span class="st">"muscle"</span>,</span>
 <span>                        epoch_col <span class="op">=</span> <span class="st">"trial"</span>, bin_col <span class="op">=</span> <span class="st">"time_bin"</span><span class="op">)</span></span>
 <span><span class="va">plots</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/plot_emg.html">plot_emg</a></span><span class="op">(</span><span class="va">out</span>, condition <span class="op">=</span> <span class="st">"stimulus"</span>, subject_col <span class="op">=</span> <span class="st">"participant"</span>,</span>
 <span>                  channel_col <span class="op">=</span> <span class="st">"muscle"</span>, bin_col <span class="op">=</span> <span class="st">"time_bin"</span><span class="op">)</span></span></code></pre></div>
-<p><code><a href="reference/mark_EMG_outliers.html">mark_EMG_outliers()</a></code> accepts the same four identifier arguments and uses <code>value_col</code> for the amplitude column. Its optional <code>filter</code> expression refers to the actual input column names. Epoch and bin indices must still be positive integers. Plot summaries retain their internal <code>subject</code>, <code>channel</code>, <code>bin</code>, and <code>condition</code> naming conventions where applicable.</p>
+<p><code><a href="reference/mark_EMG_outliers.html">mark_emg_outliers()</a></code> accepts the same four identifier arguments and uses <code>value_col</code> for the amplitude column. Its optional <code>filter</code> expression refers to the actual input column names. Epoch and bin indices must still be positive integers. Plot summaries retain their internal <code>subject</code>, <code>channel</code>, <code>bin</code>, and <code>condition</code> naming conventions where applicable.</p>
 </div>
 </div>
   </main><aside class="col-md-3"><div class="license">
