@@ -17,7 +17,7 @@ plot_emg(
 \item{channel_col}{Character string naming the channel column (default \code{channel}).}
 \item{bin_col}{Character string naming the bin column (default \code{bin_index_1based}).}
 
-\item{data}{A data frame returned by \code{process_emg_data()}, with columns
+\item{data}{A data frame returned by \code{process_emg()}, with columns
 \code{Subject}, \code{channel}, \code{bin_index_1based}, and the specified
 condition and value columns. Each row should represent one epoch within a group.}
 \item{condition}{Character string naming the condition column.}

@@ -3,7 +3,7 @@
 #' Detect outliers, optionally interpolate isolated outlier bins, flag contaminated
 #' epochs, apply baseline correction, and standardize clean EMG values.
 #'
-#' @inheritParams mark_EMG_outliers
+#' @inheritParams mark_emg_outliers
 #' @param subject_col Character string naming the subject column (default `Subject`).
 #' @param channel_col Character string naming the channel column (default `channel`).
 #' @param epoch_col Character string naming the epoch column (default `epoch_1based`).
@@ -55,14 +55,14 @@
 #'   method labels (`dv`, `interpolation_method`, `baseline_method`, `std_method`).
 #'   Pooled methods add `value_mean_clean_MEAN` and `value_mean_clean_SD`;
 #'   epoch methods add `value_clean_MEAN` and `value_clean_SD`.
-#' @seealso [mark_EMG_outliers()]
+#' @seealso [mark_emg_outliers()]
 #' @export
 #' @examples
 #' df <- expand.grid(Subject = 1, channel = "corrugator", epoch_1based = 1:6,
 #'                   bin_index_1based = 1:20, condition = "A")
 #' df$rms_value <- sqrt(seq_len(nrow(df)))
-#' out <- process_emg_data(df, ivs = "condition", show_progress = FALSE)
-process_emg_data <- function(df, ivs, dv = "rms_value",
+#' out <- process_emg(df, ivs = "condition", show_progress = FALSE)
+process_emg <- function(df, ivs, dv = "rms_value",
                              binrange_outlierdetection = 3:20,
                              z_thresholds = c(3.5, 3.5, 3.5, 3.5),
                              interpolation_method = c("isolated bins", "none"),
@@ -113,7 +113,7 @@ process_emg_data <- function(df, ivs, dv = "rms_value",
   report_emg(show_progress, "[1/5] Detecting outliers.")
   filter_outliers <- sprintf(".data[[%s]] %%in%% c(%s)", encodeString(bin_col, quote = '"'),
                              paste(binrange_outlierdetection, collapse = ","))
-  data <- mark_EMG_outliers(data, ivs = ivs, value_col = dv, z_thresholds = z_thresholds,
+  data <- mark_emg_outliers(data, ivs = ivs, value_col = dv, z_thresholds = z_thresholds,
                             filter = filter_outliers, diagnostic_mode = diagnostic_mode,
                             show_progress = show_progress, subject_col = subject_col,
                             channel_col = channel_col, epoch_col = epoch_col, bin_col = bin_col)

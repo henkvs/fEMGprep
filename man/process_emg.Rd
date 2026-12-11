@@ -1,9 +1,9 @@
-% Help page synchronized manually with roxygen comments in R/process_emg_data.R.
-\name{process_emg_data}
-\alias{process_emg_data}
+% Help page synchronized manually with roxygen comments in R/process_emg.R.
+\name{process_emg}
+\alias{process_emg}
 \title{Preprocess facial EMG data}
 \usage{
-process_emg_data(df, ivs, dv = "rms_value",
+process_emg(df, ivs, dv = "rms_value",
                              binrange_outlierdetection = 3:20,
                              z_thresholds = c(3.5, 3.5, 3.5, 3.5),
                              interpolation_method = c("isolated bins", "none"),
@@ -82,11 +82,11 @@ Missing baselines, zero baselines for division, and undefined or zero SDs
 produce warnings; arithmetic results (including NaN/Inf) are not silently replaced.
 }
 \seealso{
-\code{\link{mark_EMG_outliers}()}
+\code{\link{mark_emg_outliers}()}
 }
 \examples{
 df <- expand.grid(Subject = 1, channel = "corrugator", epoch_1based = 1:6,
                   bin_index_1based = 1:20, condition = "A")
 df$rms_value <- sqrt(seq_len(nrow(df)))
-out <- process_emg_data(df, ivs = "condition", show_progress = FALSE)
+out <- process_emg(df, ivs = "condition", show_progress = FALSE)
 }

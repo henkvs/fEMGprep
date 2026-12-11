@@ -1,3 +1,9 @@
+# fEMGprep 0.1.5
+
+- Renamed `process_emg_data()` to `process_emg()` and `mark_EMG_outliers()` to
+  `mark_emg_outliers()`. The old names are no longer exported.
+- No changes to preprocessing or outlier detection algorithms.
+
 # fEMGprep 0.1.3
 
 - Added configurable subject, channel, epoch and bin column names to preprocessing

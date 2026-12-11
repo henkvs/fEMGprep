@@ -42,7 +42,7 @@
 #' @references Berger, A., Mitschke, V., Dignath, D., Eder, A., & van Steenbergen,
 #'   H. (2020). The face of control: Corrugator supercilii tracks aversive conflict
 #'   signals in the service of adaptive cognitive control. Psychophysiology, 57, e13524.
-#' @seealso [process_emg_data()]
+#' @seealso [process_emg()]
 #' @import data.table
 #' @importFrom rlang .data .env
 #' @export
@@ -50,8 +50,8 @@
 #' df <- expand.grid(Subject = 1, channel = "corrugator", epoch_1based = 1:4,
 #'                   bin_index_1based = 1:5, condition = "A")
 #' df$rms_value <- sqrt(seq_len(nrow(df)))
-#' mark_EMG_outliers(df, show_progress = FALSE)
-mark_EMG_outliers <- function(df, ivs = "condition", value_col = "rms_value",
+#' mark_emg_outliers(df, show_progress = FALSE)
+mark_emg_outliers <- function(df, ivs = "condition", value_col = "rms_value",
                               z_thresholds = c(3.5, 3.5, 3.5, 3.5),
                               diagnostic_mode = FALSE, filter = NULL,
                               show_progress = TRUE,

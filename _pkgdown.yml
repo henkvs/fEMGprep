@@ -14,8 +14,8 @@ reference:
 - title: EMG preprocessing
   desc: Functions for cleaning and preprocessing facial EMG data.
   contents:
-  - process_emg_data
-  - mark_EMG_outliers
+  - process_emg
+  - mark_emg_outliers
 
 - title: Visualization
   desc: Functions for visualizing facial EMG data.

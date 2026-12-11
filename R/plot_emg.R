@@ -7,7 +7,7 @@
 #' @param subject_col Character string naming the subject column (default `Subject`).
 #' @param channel_col Character string naming the channel column (default `channel`).
 #' @param bin_col Character string naming the bin column (default `bin_index_1based`).
-#' @param data A data frame returned by `process_emg_data()`, with columns
+#' @param data A data frame returned by `process_emg()`, with columns
 #'   `Subject`, `channel`, `bin_index_1based`, and the specified condition and
 #'   value columns. Each row should represent one epoch within a group.
 #' @param condition Character string naming the condition column.
