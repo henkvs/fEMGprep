@@ -53,7 +53,7 @@
   <main id="main" class="col-md-9"><div class="section level1">
 <div class="page-header"><h1 id="femgprep">fEMGprep<a class="anchor" aria-label="anchor" href="#femgprep"></a>
 </h1></div>
-<p>Preprocess binned facial electromyography (fEMG) data: detect outliers, interpolate isolated outlier bins, flag contaminated epochs, baseline-correct, and standardize clean values..</p>
+<p>Preprocess binned facial electromyography (fEMG) data: detect outliers, interpolate isolated outlier bins, flag contaminated epochs, baseline-correct, and standardize clean values.</p>
 <div class="section level2">
 <h2 id="installation">Installation<a class="anchor" aria-label="anchor" href="#installation"></a>
 </h2>
@@ -428,7 +428,7 @@ Selected rows of the worked example, showing raw amplitude, original and post-in
 <span>                        epoch_col <span class="op">=</span> <span class="st">"trial"</span>, bin_col <span class="op">=</span> <span class="st">"time_bin"</span><span class="op">)</span></span>
 <span><span class="va">plots</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/plot_emg.html">plot_emg</a></span><span class="op">(</span><span class="va">out</span>, condition <span class="op">=</span> <span class="st">"stimulus"</span>, subject_col <span class="op">=</span> <span class="st">"participant"</span>,</span>
 <span>                  channel_col <span class="op">=</span> <span class="st">"muscle"</span>, bin_col <span class="op">=</span> <span class="st">"time_bin"</span><span class="op">)</span></span></code></pre></div>
-<p><code><a href="reference/mark_EMG_outliers.html">mark_emg_outliers()</a></code> accepts the same four identifier arguments and uses <code>value_col</code> for the amplitude column. Its optional <code>filter</code> expression refers to the actual input column names. Epoch and bin indices must still be positive integers. Plot summaries retain their internal <code>subject</code>, <code>channel</code>, <code>bin</code>, and <code>condition</code> naming conventions where applicable.</p>
+<p><code><a href="reference/mark_EMG_outliers.html">mark_emg_outliers()</a></code> accepts the same four identifier arguments and uses <code>value_col</code> for the amplitude column. Its optional <code>filter</code> expression refers to the actual input column names. Epoch IDs must be positive integers; bin indices may be any finite integers, including zero and negative values. Plot summaries retain their internal <code>subject</code>, <code>channel</code>, <code>bin</code>, and <code>condition</code> naming conventions where applicable.</p>
 </div>
 </div>
   </main><aside class="col-md-3"><div class="license">
