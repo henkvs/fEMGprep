@@ -19,13 +19,13 @@ plot_emg(
 
 \item{data}{A data frame returned by \code{process_emg()}, with columns
 \code{Subject}, \code{channel}, \code{bin_index_1based}, and the specified
-condition and value columns. Each row should represent one epoch within a group.}
+condition and value columns. Bin indices may be any finite integers, including zero and negative values. Each row should represent one epoch within a group.}
 \item{condition}{Character string naming the condition column.}
 \item{dv}{Character string naming the processed EMG value column.}
 \item{within_subject}{Logical; calculate paired condition differences?}
 \item{min_epochs}{Minimum number of finite epoch values required for a participant-level
 mean within each condition, channel and bin.}
-\item{baseline_bins}{Optional numeric vector of baseline bins to shade. Supply the bins
+\item{baseline_bins}{Optional vector of finite integer baseline bins to shade (including zero and negative bins). Supply the bins
 used for baseline correction; the default is no shading.}
 \item{show_individual}{Logical; overlay individual participant trajectories?}
 \item{condition_order}{Optional character vector specifying the order of all observed

@@ -9,7 +9,7 @@
 #' @param epoch_col Character string naming the epoch column (default `epoch_1based`).
 #' @param bin_col Character string naming the bin column (default `bin_index_1based`).
 #' @param dv Name of any numeric EMG column to process (default `"rms_value"`).
-#' @param binrange_outlierdetection Positive integer bins used to compute z-scores.
+#' @param binrange_outlierdetection Finite integer bins used to compute z-scores (including zero and negative bins).
 #' @param interpolation_method `"isolated bins"` (default) replaces an outlier
 #'   flanked by two non-outlier rows in the same epoch with their mean;
 #'   `"none"` leaves values and flags unchanged.

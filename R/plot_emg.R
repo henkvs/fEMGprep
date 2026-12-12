@@ -9,13 +9,13 @@
 #' @param bin_col Character string naming the bin column (default `bin_index_1based`).
 #' @param data A data frame returned by `process_emg()`, with columns
 #'   `Subject`, `channel`, `bin_index_1based`, and the specified condition and
-#'   value columns. Each row should represent one epoch within a group.
+#'   value columns. Bin indices may be any finite integers, including zero and negative values. Each row should represent one epoch within a group.
 #' @param condition Character string naming the condition column.
 #' @param dv Character string naming the processed EMG value column.
 #' @param within_subject Logical; calculate paired condition differences?
 #' @param min_epochs Minimum number of finite epoch values required for a
 #'   participant-level mean within each condition, channel and bin.
-#' @param baseline_bins Optional numeric vector of baseline bins to shade.
+#' @param baseline_bins Optional vector of finite integer baseline bins to shade (including zero and negative bins).
 #'   Supply the bins used for baseline correction; the default is no shading.
 #' @param show_individual Logical; overlay individual participant trajectories?
 #' @param condition_order Optional character vector specifying the order of all
@@ -74,9 +74,7 @@ plot_emg <- function(data, condition = "condition", dv = "value_clean_std",
   }
   if (!is.numeric(data[[dv]])) stop("`dv` must name a numeric column.")
   bins <- data[[bin_col]]
-  if (!is.numeric(bins) || any(!is.finite(bins) | bins < 1 | bins != floor(bins))) {
-    stop("`", bin_col, "` must contain positive integer bin indices.")
-  }
+  check_bins(bins, paste0("`", bin_col, "`"))
   if (anyNA(data[c(subject_col, channel_col, condition)])) {
     stop("Participant, channel and condition identifiers cannot be missing.")
   }
@@ -89,10 +87,7 @@ plot_emg <- function(data, condition = "condition", dv = "value_clean_std",
       stop("`within_subject` and `show_individual` must be TRUE or FALSE.")
     }
   }
-  if (!is.null(baseline_bins) && (!is.numeric(baseline_bins) ||
-      any(!is.finite(baseline_bins) | baseline_bins < 1 | baseline_bins != floor(baseline_bins)))) {
-    stop("`baseline_bins` must contain positive integer bin indices.")
-  }
+  if (!is.null(baseline_bins)) check_bins(baseline_bins, "`baseline_bins`", allow_empty = TRUE)
 
   # Preserve factor order or use the order of appearance.
   observed <- unique(as.character(data[[condition]]))

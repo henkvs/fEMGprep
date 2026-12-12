@@ -24,13 +24,13 @@ process_emg(df, ivs, dv = "rms_value",
 \item{epoch_col}{Character string naming the epoch column (default \code{epoch_1based}).}
 \item{bin_col}{Character string naming the bin column (default \code{bin_index_1based}).}
 
-\item{df}{A nonempty data frame with \code{Subject}, \code{channel}, \code{epoch_1based}, \code{bin_index_1based}, the condition columns in \code{ivs}, and a numeric EMG column. Epoch and bin indices must be positive integers. Within each subject and channel, an epoch must belong to one condition combination and each bin must occur at most once. Grouping identifiers must not be missing.}
+\item{df}{A nonempty data frame with \code{Subject}, \code{channel}, \code{epoch_1based}, \code{bin_index_1based}, the condition columns in \code{ivs}, and a numeric EMG column. Epoch IDs must be positive integers; bin indices may be any finite integers, including zero and negative values. Within each subject and channel, an epoch must belong to one condition combination and each bin must occur at most once. Grouping identifiers must not be missing.}
 
 \item{ivs}{Character vector of condition column names. Use \code{character(0)} to pool across conditions.}
 
 \item{dv}{Name of any numeric EMG column to process (default \code{"rms_value"}).}
 
-\item{binrange_outlierdetection}{Positive integer bins used to compute z-scores.}
+\item{binrange_outlierdetection}{Finite integer bins used to compute z-scores (including zero and negative bins).}
 
 \item{z_thresholds}{Four nonnegative numeric thresholds, in order RMSz1 to RMSz4. Use \code{Inf} to prevent a metric from flagging an outlier.}
 

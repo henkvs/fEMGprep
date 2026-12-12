@@ -9,7 +9,8 @@
 #' @param bin_col Character string naming the bin column (default `bin_index_1based`).
 #' @param df A nonempty data frame with `Subject`, `channel`, `epoch_1based`,
 #'   `bin_index_1based`, the condition columns in `ivs`, and a numeric EMG column.
-#'   Epoch and bin indices must be positive integers. Within each subject and
+#'   Epoch IDs must be positive integers; bin indices may be any finite integers,
+#'   including zero and negative values. Within each subject and
 #'   channel, an epoch must belong to one condition combination and each bin
 #'   must occur at most once. Grouping identifiers must not be missing.
 #' @param ivs Character vector of condition column names. Use `character(0)`
@@ -135,9 +136,16 @@ check_flag <- function(x, arg) {
 
 check_bins <- function(x, arg, allow_empty = FALSE) {
   if (!is.numeric(x) || !is.null(dim(x)) || (!allow_empty && !length(x)) || any(!is.finite(x)) ||
-      any(x < 1 | x != floor(x))) {
-    stop(arg, " must contain positive integer bin indices",
+      any(x != floor(x))) {
+    stop(arg, " must contain finite integer bin indices",
          if (allow_empty) " (or be an empty numeric vector)." else ".", call. = FALSE)
+  }
+}
+
+check_epoch_ids <- function(x, arg) {
+  if (!is.numeric(x) || !is.null(dim(x)) || !length(x) || any(!is.finite(x)) ||
+      any(x < 1 | x != floor(x))) {
+    stop(arg, " must contain positive integer epoch IDs.", call. = FALSE)
   }
 }
 
@@ -182,7 +190,7 @@ validate_emg_data <- function(df, ivs, value_col, subject_col = "Subject",
                                         !anyNA(x), logical(1))]
   if (length(invalid)) stop("Invalid or missing grouping identifiers in: ",
                             paste(invalid, collapse = ", "), call. = FALSE)
-  check_bins(data[[epoch_col]], epoch_col)
+  check_epoch_ids(data[[epoch_col]], epoch_col)
   check_bins(data[[bin_col]], bin_col)
   value <- data[[value_col]]
   if (!is.numeric(value) || !is.null(dim(value)) || any(is.infinite(value))) {
