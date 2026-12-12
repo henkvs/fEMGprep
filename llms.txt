@@ -2,7 +2,7 @@
 
 Preprocess binned facial electromyography (fEMG) data: detect outliers,
 interpolate isolated outlier bins, flag contaminated epochs,
-baseline-correct, and standardize clean values.
+baseline-correct, and standardize clean values..
 
 ## Installation
 
