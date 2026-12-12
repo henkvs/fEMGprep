@@ -80,6 +80,9 @@ Use `show_progress = FALSE` to suppress processing messages. Warnings
 and errors remain visible. See `?process_emg` and
 `?mark_emg_outliers` for details.
 
+The bin overview adapts to console width. Supply `binsize = 100, bin1_start = -500` to report exact time intervals in milliseconds. Use `bin_display = "matrix"`, `"compressed"`, or `"none"` to override the default `"auto"`. Range consistency warnings remain active even when the display is suppressed.
+
+
 ## Understanding the output
 
 Each row is one observed analysis bin, not one epoch. The result is an

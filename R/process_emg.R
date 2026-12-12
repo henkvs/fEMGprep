@@ -22,7 +22,16 @@
 #'   `"scale by epoch"`, `"zscore by epoch"`, or `"none"`.
 #' @param binrange_std Bins retained in the output and used for standardization.
 #'
+#' @param binsize Optional positive bin duration in milliseconds.
+#' @param bin1_start Optional start time of bin 1 in milliseconds.
+#' @param bin_display Bin overview mode: `"auto"`, `"matrix"`, `"compressed"`, or `"none"`.
+#'
 #' @details
+#' With `show_progress = TRUE`, a bin overview shows observed bins and selected ranges.
+#' Timing metadata is informational; exact intervals use bin starts and exclusive ends.
+#' Inconsistent detection, baseline and standardization ranges warn without changing
+#' the requested ranges. The overview is suppressed by `bin_display = "none"`.
+#'
 #' Outlier detection is performed before interpolation and baseline correction.
 #' Interpolation uses neighboring rows ordered by bin index, even if indices
 #' are not consecutive. Missing outlier flags are not treated as FALSE for
@@ -73,7 +82,9 @@ process_emg <- function(df, ivs, dv = "rms_value",
                                             "scale by epoch", "zscore by epoch"),
                              binrange_std = 4:13, diagnostic_mode = FALSE, show_progress = TRUE,
                              subject_col = "Subject", channel_col = "channel",
-                             epoch_col = "epoch_1based", bin_col = "bin_index_1based") {
+                             epoch_col = "epoch_1based", bin_col = "bin_index_1based",
+                             binsize = NULL, bin1_start = NULL,
+                             bin_display = c("auto", "matrix", "compressed", "none")) {
   # Validate input ----
   check_string(dv, "dv")
   interpolation_method <- match.arg(interpolation_method)
@@ -87,7 +98,21 @@ process_emg <- function(df, ivs, dv = "rms_value",
   check_bins(binrange_std, "binrange_std")
 
   bins <- df[[bin_col]]
-  check_bin_coverage(bins, binrange_outlierdetection, "binrange_outlierdetection", required = TRUE)
+  bin_display <- match.arg(bin_display)
+  if (!is.null(binsize) && (!is.numeric(binsize) || length(binsize) != 1L ||
+      !is.finite(binsize) || binsize <= 0)) stop("binsize must be a positive finite number.", call. = FALSE)
+  if (!is.null(bin1_start) && (!is.numeric(bin1_start) || length(bin1_start) != 1L ||
+      !is.finite(bin1_start))) stop("bin1_start must be a finite number.", call. = FALSE)
+  if (is.null(binsize) && !is.null(bin1_start)) warning("binsize is needed to display time ranges.", call. = FALSE)
+  emg_check_subset(binrange_outlierdetection, bins, "binrange_outlierdetection", "available bins")
+  emg_check_subset(binrange_baseline, binrange_outlierdetection, "binrange_baseline", "binrange_outlierdetection")
+  emg_check_subset(binrange_std, binrange_outlierdetection, "binrange_std", "binrange_outlierdetection")
+  if (show_progress && bin_display != "none") {
+    ranges <- list(binrange_outlierdetection = binrange_outlierdetection,
+                   binrange_excludeoutlier = binrange_excludeoutlier,
+                   binrange_baseline = binrange_baseline, binrange_std = binrange_std)
+    message(emg_bin_overview(bins, ranges, binsize, bin1_start, bin_display))
+  }
   check_bin_coverage(bins, binrange_std, "binrange_std", required = TRUE)
   check_bin_coverage(bins, binrange_excludeoutlier, "binrange_excludeoutlier")
   if (baseline_method != "none") check_bin_coverage(bins, binrange_baseline, "binrange_baseline")

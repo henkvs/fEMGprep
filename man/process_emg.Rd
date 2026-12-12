@@ -14,7 +14,9 @@ process_emg(df, ivs, dv = "rms_value",
                                             "scale by epoch", "zscore by epoch"),
                              binrange_std = 4:13, diagnostic_mode = FALSE, show_progress = TRUE,
   subject_col = "Subject", channel_col = "channel",
-                             epoch_col = "epoch_1based", bin_col = "bin_index_1based")
+                             epoch_col = "epoch_1based", bin_col = "bin_index_1based",
+                             binsize = NULL, bin1_start = NULL,
+                             bin_display = c("auto", "matrix", "compressed", "none"))
 }
 \arguments{
 \item{subject_col}{Character string naming the subject column (default \code{Subject}).}
@@ -47,6 +49,9 @@ process_emg(df, ivs, dv = "rms_value",
 \item{diagnostic_mode}{Logical scalar, reserved for future use; currently has no effect.}
 
 \item{show_progress}{Logical scalar; report processing stages and counts with messages when \code{TRUE}.}
+\item{binsize}{Optional positive bin duration in milliseconds.}
+\item{bin1_start}{Optional start time of bin 1 in milliseconds.}
+\item{bin_display}{Overview mode: auto, matrix, compressed, or none. Auto adapts to console width.}
 }
 \value{
 An ungrouped tibble with one row per input bin in \code{binrange_std},
@@ -64,6 +69,8 @@ Detect outliers, optionally interpolate isolated outlier bins, flag contaminated
 epochs, apply baseline correction, and standardize clean EMG values.
 }
 \details{
+With show_progress = TRUE, the bin overview reports available and selected bins, missing bins, and exact ranges. When both timing arguments are given, intervals use bin starts and exclusive ends in milliseconds. Large ranges are compressed graphically, not numerically. Inconsistent detection, baseline, and standardization ranges warn without changing the requested ranges. Set bin_display = "none" to suppress the overview.
+
 Outlier detection is performed before interpolation and baseline correction.
 Interpolation uses neighboring rows ordered by bin index, even if indices
 are not consecutive. Missing outlier flags are not treated as FALSE for
