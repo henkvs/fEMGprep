@@ -36,7 +36,8 @@ mark_emg_outliers(df, ivs = "condition", value_col = "rms_value",
 
   A nonempty data frame with `Subject`, `channel`, `epoch_1based`,
   `bin_index_1based`, the condition columns in `ivs`, and a numeric EMG
-  column. Epoch and bin indices must be positive integers. Within each
+  column. Epoch IDs must be positive integers; bin indices may be any
+  finite integers, including zero and negative values. Within each
   subject and channel, an epoch must belong to one condition combination
   and each bin must occur at most once. Grouping identifiers must not be
   missing.

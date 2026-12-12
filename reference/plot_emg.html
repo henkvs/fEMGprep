@@ -11,7 +11,7 @@ all pairwise within-subject condition differences before averaging."></head><bod
 
     <a class="navbar-brand me-2" href="../index.html">fEMGprep</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.6</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.7</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -75,7 +75,7 @@ all pairwise within-subject condition differences before averaging.</p>
 <dt id="arg-data">data<a class="anchor" aria-label="anchor" href="#arg-data"></a></dt>
 <dd><p>A data frame returned by <code><a href="process_emg.html">process_emg()</a></code>, with columns
 <code>Subject</code>, <code>channel</code>, <code>bin_index_1based</code>, and the specified
-condition and value columns. Each row should represent one epoch within a group.</p></dd>
+condition and value columns. Bin indices may be any finite integers, including zero and negative values. Each row should represent one epoch within a group.</p></dd>
 
 <dt id="arg-condition">condition<a class="anchor" aria-label="anchor" href="#arg-condition"></a></dt>
 <dd><p>Character string naming the condition column.</p></dd>
@@ -91,7 +91,7 @@ condition and value columns. Each row should represent one epoch within a group.
 mean within each condition, channel and bin.</p></dd>
 
 <dt id="arg-baseline-bins">baseline_bins<a class="anchor" aria-label="anchor" href="#arg-baseline-bins"></a></dt>
-<dd><p>Optional numeric vector of baseline bins to shade. Supply the bins
+<dd><p>Optional vector of finite integer baseline bins to shade (including zero and negative bins). Supply the bins
 used for baseline correction; the default is no shading.</p></dd>
 
 <dt id="arg-show-individual">show_individual<a class="anchor" aria-label="anchor" href="#arg-show-individual"></a></dt>

@@ -1,5 +1,10 @@
 # Changelog
 
+## fEMGprep 0.1.7
+
+- Allow negative and zero bin indices in preprocessing, outlier
+  detection and plotting. Epoch IDs remain strictly positive integers.
+
 ## fEMGprep 0.1.6
 
 - Added adaptive bin-range console feedback, optional timing metadata,

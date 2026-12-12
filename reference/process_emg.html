@@ -9,7 +9,7 @@ epochs, apply baseline correction, and standardize clean EMG values."></head><bo
 
     <a class="navbar-brand me-2" href="../index.html">fEMGprep</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.6</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.7</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -79,7 +79,7 @@ epochs, apply baseline correction, and standardize clean EMG values.</p>
 
 
 <dt id="arg-df">df<a class="anchor" aria-label="anchor" href="#arg-df"></a></dt>
-<dd><p>A nonempty data frame with <code>Subject</code>, <code>channel</code>, <code>epoch_1based</code>, <code>bin_index_1based</code>, the condition columns in <code>ivs</code>, and a numeric EMG column. Epoch and bin indices must be positive integers. Within each subject and channel, an epoch must belong to one condition combination and each bin must occur at most once. Grouping identifiers must not be missing.</p></dd>
+<dd><p>A nonempty data frame with <code>Subject</code>, <code>channel</code>, <code>epoch_1based</code>, <code>bin_index_1based</code>, the condition columns in <code>ivs</code>, and a numeric EMG column. Epoch IDs must be positive integers; bin indices may be any finite integers, including zero and negative values. Within each subject and channel, an epoch must belong to one condition combination and each bin must occur at most once. Grouping identifiers must not be missing.</p></dd>
 
 
 <dt id="arg-ivs">ivs<a class="anchor" aria-label="anchor" href="#arg-ivs"></a></dt>
@@ -91,7 +91,7 @@ epochs, apply baseline correction, and standardize clean EMG values.</p>
 
 
 <dt id="arg-binrange-outlierdetection">binrange_outlierdetection<a class="anchor" aria-label="anchor" href="#arg-binrange-outlierdetection"></a></dt>
-<dd><p>Positive integer bins used to compute z-scores.</p></dd>
+<dd><p>Finite integer bins used to compute z-scores (including zero and negative bins).</p></dd>
 
 
 <dt id="arg-z-thresholds">z_thresholds<a class="anchor" aria-label="anchor" href="#arg-z-thresholds"></a></dt>

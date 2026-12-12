@@ -37,8 +37,9 @@ plot_emg(
   A data frame returned by
   [`process_emg()`](https://henkvs.github.io/fEMGprep/reference/process_emg.md),
   with columns `Subject`, `channel`, `bin_index_1based`, and the
-  specified condition and value columns. Each row should represent one
-  epoch within a group.
+  specified condition and value columns. Bin indices may be any finite
+  integers, including zero and negative values. Each row should
+  represent one epoch within a group.
 
 - condition:
 
@@ -59,8 +60,9 @@ plot_emg(
 
 - baseline_bins:
 
-  Optional numeric vector of baseline bins to shade. Supply the bins
-  used for baseline correction; the default is no shading.
+  Optional vector of finite integer baseline bins to shade (including
+  zero and negative bins). Supply the bins used for baseline correction;
+  the default is no shading.
 
 - show_individual:
 
