@@ -18,7 +18,9 @@ process_emg(df, ivs, dv = "rms_value",
                                             "scale by epoch", "zscore by epoch"),
                              binrange_std = 4:13, diagnostic_mode = FALSE, show_progress = TRUE,
   subject_col = "Subject", channel_col = "channel",
-                             epoch_col = "epoch_1based", bin_col = "bin_index_1based")
+                             epoch_col = "epoch_1based", bin_col = "bin_index_1based",
+                             binsize = NULL, bin1_start = NULL,
+                             bin_display = c("auto", "matrix", "compressed", "none"))
 ```
 
 ## Arguments
@@ -104,6 +106,19 @@ process_emg(df, ivs, dv = "rms_value",
   Logical scalar; report processing stages and counts with messages when
   `TRUE`.
 
+- binsize:
+
+  Optional positive bin duration in milliseconds.
+
+- bin1_start:
+
+  Optional start time of bin 1 in milliseconds.
+
+- bin_display:
+
+  Overview mode: auto, matrix, compressed, or none. Auto adapts to
+  console width.
+
 ## Value
 
 An ungrouped tibble with one row per input bin in `binrange_std`, sorted
@@ -118,6 +133,14 @@ add `value_mean_clean_MEAN` and `value_mean_clean_SD`; epoch methods add
 `value_clean_MEAN` and `value_clean_SD`.
 
 ## Details
+
+With show_progress = TRUE, the bin overview reports available and
+selected bins, missing bins, and exact ranges. When both timing
+arguments are given, intervals use bin starts and exclusive ends in
+milliseconds. Large ranges are compressed graphically, not numerically.
+Inconsistent detection, baseline, and standardization ranges warn
+without changing the requested ranges. Set bin_display = "none" to
+suppress the overview.
 
 Outlier detection is performed before interpolation and baseline
 correction. Interpolation uses neighboring rows ordered by bin index,

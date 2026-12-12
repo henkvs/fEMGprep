@@ -21,7 +21,7 @@
 
     <a class="navbar-brand me-2" href="index.html">fEMGprep</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.5</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.6</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -98,6 +98,7 @@
 </ul>
 <p>The progress report includes the percentage of input epochs rejected after interpolation and the percentage of observed analysis bins with non-finite final values. Each is reported overall and as the unweighted mean and range across observed subject/channel/condition combinations (all <code>ivs</code>). Bins outside <code>binrange_std</code> and absent rows are not counted as unusable analysis bins.</p>
 <p>Use <code>show_progress = FALSE</code> to suppress processing messages. Warnings and errors remain visible. See <code><a href="reference/process_emg.html">?process_emg</a></code> and <code><a href="reference/mark_EMG_outliers.html">?mark_emg_outliers</a></code> for details.</p>
+<p>The bin overview adapts to console width. Supply <code>binsize = 100, bin1_start = -500</code> to report exact time intervals in milliseconds. Use <code>bin_display = "matrix"</code>, <code>"compressed"</code>, or <code>"none"</code> to override the default <code>"auto"</code>. Range consistency warnings remain active even when the display is suppressed.</p>
 </div>
 <div class="section level2">
 <h2 id="understanding-the-output">Understanding the output<a class="anchor" aria-label="anchor" href="#understanding-the-output"></a>

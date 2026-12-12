@@ -9,7 +9,7 @@ epochs, apply baseline correction, and standardize clean EMG values."></head><bo
 
     <a class="navbar-brand me-2" href="../index.html">fEMGprep</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.5</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.6</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -56,7 +56,9 @@ epochs, apply baseline correction, and standardize clean EMG values.</p>
 <span>                                            <span class="st">"scale by epoch"</span>, <span class="st">"zscore by epoch"</span><span class="op">)</span>,</span>
 <span>                             binrange_std <span class="op">=</span> <span class="fl">4</span><span class="op">:</span><span class="fl">13</span>, diagnostic_mode <span class="op">=</span> <span class="cn">FALSE</span>, show_progress <span class="op">=</span> <span class="cn">TRUE</span>,</span>
 <span>  subject_col <span class="op">=</span> <span class="st">"Subject"</span>, channel_col <span class="op">=</span> <span class="st">"channel"</span>,</span>
-<span>                             epoch_col <span class="op">=</span> <span class="st">"epoch_1based"</span>, bin_col <span class="op">=</span> <span class="st">"bin_index_1based"</span><span class="op">)</span></span></code></pre></div>
+<span>                             epoch_col <span class="op">=</span> <span class="st">"epoch_1based"</span>, bin_col <span class="op">=</span> <span class="st">"bin_index_1based"</span>,</span>
+<span>                             binsize <span class="op">=</span> <span class="cn">NULL</span>, bin1_start <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>                             bin_display <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"auto"</span>, <span class="st">"matrix"</span>, <span class="st">"compressed"</span>, <span class="st">"none"</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
     </div>
 
     <div class="section level2">
@@ -127,6 +129,15 @@ epochs, apply baseline correction, and standardize clean EMG values.</p>
 <dt id="arg-show-progress">show_progress<a class="anchor" aria-label="anchor" href="#arg-show-progress"></a></dt>
 <dd><p>Logical scalar; report processing stages and counts with messages when <code>TRUE</code>.</p></dd>
 
+<dt id="arg-binsize">binsize<a class="anchor" aria-label="anchor" href="#arg-binsize"></a></dt>
+<dd><p>Optional positive bin duration in milliseconds.</p></dd>
+
+<dt id="arg-bin-start">bin1_start<a class="anchor" aria-label="anchor" href="#arg-bin-start"></a></dt>
+<dd><p>Optional start time of bin 1 in milliseconds.</p></dd>
+
+<dt id="arg-bin-display">bin_display<a class="anchor" aria-label="anchor" href="#arg-bin-display"></a></dt>
+<dd><p>Overview mode: auto, matrix, compressed, or none. Auto adapts to console width.</p></dd>
+
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
@@ -142,7 +153,8 @@ epochs, apply baseline correction, and standardize clean EMG values.</p>
     </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
-    <p>Outlier detection is performed before interpolation and baseline correction.
+    <p>With show_progress = TRUE, the bin overview reports available and selected bins, missing bins, and exact ranges. When both timing arguments are given, intervals use bin starts and exclusive ends in milliseconds. Large ranges are compressed graphically, not numerically. Inconsistent detection, baseline, and standardization ranges warn without changing the requested ranges. Set bin_display = "none" to suppress the overview.</p>
+<p>Outlier detection is performed before interpolation and baseline correction.
 Interpolation uses neighboring rows ordered by bin index, even if indices
 are not consecutive. Missing outlier flags are not treated as FALSE for
 interpolation. An epoch is contaminated if any flag is TRUE in the exclusion

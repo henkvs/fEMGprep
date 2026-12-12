@@ -1,5 +1,14 @@
 # Changelog
 
+## fEMGprep 0.1.6
+
+- Added adaptive bin-range console feedback, optional timing metadata,
+  exact interval summaries, Unicode/ASCII symbols, and nonfatal subset
+  warnings.
+- Added `binsize`, `bin1_start`, and `bin_display` to
+  [`process_emg()`](https://henkvs.github.io/fEMGprep/reference/process_emg.md);
+  processing formulas are unchanged.
+
 ## fEMGprep 0.1.5
 
 - Renamed `process_emg_data()` to
