@@ -5,7 +5,7 @@
 
 Preprocess binned facial electromyography (fEMG) data: detect outliers,
 interpolate isolated outlier bins, flag contaminated epochs,
-baseline-correct, and standardize clean values..
+baseline-correct, and standardize clean values.
 
 ## Installation
 
@@ -296,7 +296,8 @@ plots <- plot_emg(out, condition = "stimulus", subject_col = "participant",
 
 `mark_emg_outliers()` accepts the same four identifier arguments and
 uses `value_col` for the amplitude column. Its optional `filter`
-expression refers to the actual input column names. Epoch and bin
-indices must still be positive integers. Plot summaries retain their
-internal `subject`, `channel`, `bin`, and `condition` naming conventions
-where applicable.
+expression refers to the actual input column names. Epoch IDs must be
+positive integers; bin indices may be any finite integers, including
+zero and negative values. Plot summaries retain their internal
+`subject`, `channel`, `bin`, and `condition` naming conventions where
+applicable.
