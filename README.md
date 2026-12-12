@@ -5,7 +5,7 @@
 
 Preprocess binned facial electromyography (fEMG) data: detect outliers,
 interpolate isolated outlier bins, flag contaminated epochs,
-baseline-correct, and standardize clean values.
+baseline-correct, and standardize clean values..
 
 ## Installation
 
@@ -77,11 +77,14 @@ mean and range across observed subject/channel/condition combinations
 as unusable analysis bins.
 
 Use `show_progress = FALSE` to suppress processing messages. Warnings
-and errors remain visible. See `?process_emg` and
-`?mark_emg_outliers` for details.
+and errors remain visible. See `?process_emg` and `?mark_emg_outliers`
+for details.
 
-The bin overview adapts to console width. Supply `binsize = 100, bin1_start = -500` to report exact time intervals in milliseconds. Use `bin_display = "matrix"`, `"compressed"`, or `"none"` to override the default `"auto"`. Range consistency warnings remain active even when the display is suppressed.
-
+The bin overview adapts to console width. Supply
+`binsize = 100, bin1_start = -500` to report exact time intervals in
+milliseconds. Use `bin_display = "matrix"`, `"compressed"`, or `"none"`
+to override the default `"auto"`. Range consistency warnings remain
+active even when the display is suppressed.
 
 ## Understanding the output
 
